@@ -118,6 +118,13 @@ export default function PresentationPage() {
           <p className="text-base text-purple-200/90 leading-relaxed">
             ذاكرتك الثانية الذكية لتنظيم الروابط والكتب — هذه الصفحة للشرح أمام لجنة التخرج.
           </p>
+          <a
+            href="/report"
+            className="inline-flex items-center gap-2 rounded-full bg-amber-400 px-6 py-3 text-sm font-extrabold text-[#1c0f38] shadow-[0_0_24px_rgba(251,191,36,0.45)] hover:bg-amber-300 mt-6"
+          >
+            <FileText className="w-4 h-4" />
+            التقرير الكامل
+          </a>
         </div>
 
         <Section icon={Lightbulb} title="1 — ما هو LinkMind؟ والمشكلة التي يحلها">
