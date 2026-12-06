@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Tajawal } from 'next/font/google';
+import Script from 'next/script';
 import './globals.css';
+import PiBadge from '@/components/PiBadge';
 
 // التصميم (2026-11-24): خط عربي مخصص (Tajawal) يُستضاف محلياً عبر
 // next/font، فلا يحتاج اتصالاً خارجياً وقت التشغيل ويحترم سياسة
@@ -47,6 +49,16 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl" className={tajawal.variable}>
       <body className="bg-[#070410] text-white antialiased font-sans">
+        {/* PI NETWORK (2026-12-06 — نسخة Pi Next): سكربت Pi SDK +
+            علامة مائية π مغبّشة + شارة Pi ثابتة عبر كل الصفحات.
+            الشعار والألوان الأصلية كما هي تماماً. */}
+        <Script src="https://sdk.minepi.com/pi-sdk.js" strategy="afterInteractive" />
+        <div className="pi-watermark" aria-hidden="true">
+          π
+        </div>
+        <div className="pi-badge-fixed">
+          <PiBadge />
+        </div>
         {children}
       </body>
     </html>

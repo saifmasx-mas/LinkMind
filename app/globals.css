@@ -34,3 +34,30 @@ textarea::placeholder {
     scroll-behavior: auto !important;
   }
 }
+
+/* PI NETWORK (2026-12-06 — نسخة Pi Next): علامة مائية π مغبّشة عبر
+   كل الصفحات + شارة Pi الثابتة. لا تغيير للألوان أو الشعار. */
+.pi-watermark {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  font-size: 75vmin;
+  font-weight: 900;
+  line-height: 1;
+  color: rgb(251 191 36 / 0.05);
+  filter: blur(8px);
+}
+
+.pi-badge-fixed {
+  position: fixed;
+  bottom: 1rem;
+  inset-inline-start: 1rem;
+  z-index: 50;
+  pointer-events: none;
+}
