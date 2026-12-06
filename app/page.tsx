@@ -24,6 +24,8 @@ import PricingModal from '@/components/PricingModal';
 import TurnstileWidget, {
   TurnstileWidgetHandle,
 } from '@/components/TurnstileWidget';
+import PiBadge from '@/components/PiBadge';
+import PiLoginButton from '@/components/PiLoginButton';
 import {
   FacebookIcon,
   InstagramIcon,
@@ -1168,6 +1170,7 @@ export default function Home() {
             <span className="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-500 bg-clip-text text-transparent drop-shadow-[0_2px_10px_rgba(251,191,36,0.25)]">
               {t.appName}
             </span>
+            <PiBadge />
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -1410,6 +1413,9 @@ export default function Home() {
                     إلى كلمة مرور. */}
                 <p className="text-center text-xs text-purple-200/70">{t.googleBtnNote}</p>
                 <p className="text-center text-xs text-purple-200/60">{t.googleCreatesAccount}</p>
+                {/* PI NETWORK (2026-12-06 — نسخة Pi Next): الدخول عبر Pi
+                    بعد زر Google مباشرة. Google يبقى طريق الدخول الأساسي. */}
+                <PiLoginButton lang={lang} userId={user?.id ?? null} />
               </div>
             </div>
           </main>
@@ -1932,6 +1938,7 @@ export default function Home() {
           credits={credits}
           planType={planType}
           lang={lang}
+          userId={user?.id ?? null}
           onClose={() => setShowPricingModal(false)}
         />
       )}
