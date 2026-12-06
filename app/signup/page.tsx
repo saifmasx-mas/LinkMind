@@ -8,6 +8,8 @@ import TurnstileWidget, {
   TurnstileWidgetHandle,
 } from '@/components/TurnstileWidget';
 import LanguageDropdown from '@/components/LanguageDropdown';
+import PiBadge from '@/components/PiBadge';
+import PiLoginButton from '@/components/PiLoginButton';
 import { UserPlus, Sparkles } from 'lucide-react';
 
 // SIGNUP PAGE (2026-11-28): a standalone account-creation page.
@@ -204,6 +206,7 @@ export default function SignupPage() {
             <span className="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-500 bg-clip-text text-transparent">
               {t.appName}
             </span>
+            <PiBadge />
           </a>
           <LanguageDropdown lang={lang} onChange={setLang} />
         </div>
@@ -338,6 +341,9 @@ export default function SignupPage() {
                 إلى كلمة مرور. */}
             <p className="text-center text-xs text-purple-200/70">{t.googleBtnNote}</p>
             <p className="text-center text-xs text-purple-200/60">{t.googleCreatesAccount}</p>
+            {/* PI NETWORK (2026-12-06 — نسخة Pi Next): الدخول عبر Pi
+                بعد زر Google مباشرة. Google يبقى طريق الدخول الأساسي. */}
+            <PiLoginButton lang={lang} />
 
             <p className="text-center text-sm text-purple-200/80 pt-2">
               {t.alreadyHaveAccount}{' '}

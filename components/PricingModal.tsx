@@ -3,11 +3,14 @@
 import React from 'react';
 import { Crown, X, Zap } from 'lucide-react';
 import { Language, translations } from '@/lib/translations';
+import { PI_PLANS, formatPi } from '@/lib/pi';
+import PiPayButton from '@/components/PiPayButton';
 
 interface PricingModalProps {
   credits: number;
   planType: 'free' | 'pro';
   lang: Language;
+  userId?: string | null;
   onClose: () => void;
 }
 
@@ -22,7 +25,7 @@ const WHATSAPP_NUMBER = '905362515878';
 const TELEGRAM_CHAT_URL = 'https://t.me/+905362515878';
 const waLink = (message: string) =>
   `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
-export default function PricingModal({ credits, planType, lang, onClose }: PricingModalProps) {
+export default function PricingModal({ credits, planType, lang, userId, onClose }: PricingModalProps) {
   const t = translations[lang];
   const tr = (ar: string, trText: string, en: string) =>
     lang === 'ar' ? ar : lang === 'tr' ? trText : en;
@@ -76,6 +79,18 @@ export default function PricingModal({ credits, planType, lang, onClose }: Prici
                   {tr('/ 50 شرحاً', '/ 50 özet', '/ 50 summaries')}
                 </span>
               </div>
+              {/* PI NETWORK (2026-12-06 — نسخة Pi Next): السعر بـ Pi
+                  على سعر الإجماع GCV (غير رسمي). */}
+              <p className="text-sm font-bold text-amber-300" dir="ltr">
+                ≈ {formatPi(PI_PLANS.student.pi)}
+              </p>
+              <p className="text-[11px] text-purple-300/70 mb-1">
+                {tr(
+                  'بسعر الإجماع GCV — سعر مجتمع غير رسمي (1 Pi = $314,159)',
+                  'Topluluk uzlaşı fiyatı GCV — resmi olmayan fiyat (1 Pi = $314,159)',
+                  'At the GCV community consensus price — unofficial (1 Pi = $314,159)'
+                )}
+              </p>
               <p className="text-xs text-purple-200/85 mb-4">
                 {tr(
                   'ادفع عند الحاجة — رصيد لا تنتهي صلاحيته أبداً',
@@ -112,6 +127,7 @@ export default function PricingModal({ credits, planType, lang, onClose }: Prici
               >
                 {tr('شراء عبر تيليجرام ($5)', 'Telegram ile Satın Al ($5)', 'Buy via Telegram ($5)')}
               </a>
+              <PiPayButton plan="student" lang={lang} userId={userId} />
             </div>
           </div>
 
@@ -130,6 +146,18 @@ export default function PricingModal({ credits, planType, lang, onClose }: Prici
                   {tr('/ شهرياً', '/ aylık', '/ month')}
                 </span>
               </div>
+              {/* PI NETWORK (2026-12-06 — نسخة Pi Next): السعر بـ Pi
+                  على سعر الإجماع GCV (غير رسمي). */}
+              <p className="text-sm font-bold text-amber-300" dir="ltr">
+                ≈ {formatPi(PI_PLANS.creators.pi)}
+              </p>
+              <p className="text-[11px] text-purple-300/70 mb-1">
+                {tr(
+                  'بسعر الإجماع GCV — سعر مجتمع غير رسمي (1 Pi = $314,159)',
+                  'Topluluk uzlaşı fiyatı GCV — resmi olmayan fiyat (1 Pi = $314,159)',
+                  'At the GCV community consensus price — unofficial (1 Pi = $314,159)'
+                )}
+              </p>
               <p className="text-xs text-purple-200/85 mb-4">
                 {tr(
                   'حوّل فيديوهاتك الطويلة وكتبك إلى ملخصات جاهزة لمتابعيك',
@@ -166,6 +194,7 @@ export default function PricingModal({ credits, planType, lang, onClose }: Prici
               >
                 {tr('اشترك عبر تيليجرام ($12/شهر)', 'Telegram ile Abone Ol ($12/ay)', 'Subscribe via Telegram ($12/mo)')}
               </a>
+              <PiPayButton plan="creators" lang={lang} userId={userId} />
             </div>
           </div>
         </div>
