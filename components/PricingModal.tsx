@@ -21,6 +21,8 @@ interface PricingModalProps {
 // link bot, whose webhook only handles /start tokens and link saves, so a
 // buyer's message to the bot would never reach the owner). The owner
 // activates the plan manually after payment.
+// PI NETWORK (2026-12-08): في نسخة Pi زر الشراء (Buy) هو الأساسي،
+// والسعر يُعرض بعملة Pi فقط على سعر الإجماع GCV.
 const WHATSAPP_NUMBER = '905362515878';
 const TELEGRAM_CHAT_URL = 'https://t.me/+905362515878';
 const waLink = (message: string) =>
@@ -73,22 +75,17 @@ export default function PricingModal({ credits, planType, lang, userId, onClose 
                 </span>
                 <Zap className="w-5 h-5 text-fuchsia-400" />
               </div>
-              <div className="text-3xl font-extrabold text-white mb-1">
-                $50{' '}
+              <div className="text-3xl font-extrabold text-white mb-1" dir="ltr">
+                {formatPi(PI_PLANS.student.pi)}{' '}
                 <span className="text-xs font-normal text-purple-300/85">
                   {tr('/ 50 شرحاً', '/ 50 özet', '/ 50 summaries')}
                 </span>
               </div>
-              {/* PI NETWORK (2026-12-06 — نسخة Pi Next): السعر بـ Pi
-                  على سعر الإجماع GCV (غير رسمي). */}
-              <p className="text-sm font-bold text-amber-300" dir="ltr">
-                ≈ {formatPi(PI_PLANS.student.pi)}
-              </p>
               <p className="text-[11px] text-purple-300/70 mb-1">
                 {tr(
-                  'بسعر الإجماع GCV — سعر مجتمع غير رسمي (1 Pi = $314,159)',
-                  'Topluluk uzlaşı fiyatı GCV — resmi olmayan fiyat (1 Pi = $314,159)',
-                  'At the GCV community consensus price — unofficial (1 Pi = $314,159)'
+                  'بسعر الإجماع GCV',
+                  'GCV uzlaşı fiyatıyla',
+                  'At the GCV consensus price'
                 )}
               </p>
               <p className="text-xs text-purple-200/85 mb-4">
@@ -105,19 +102,20 @@ export default function PricingModal({ credits, planType, lang, userId, onClose 
               </ul>
             </div>
             <div className="space-y-2">
+              <PiPayButton plan="student" lang={lang} userId={userId} />
               <a
                 href={waLink(
                   tr(
-                    'مرحباً، أريد شراء باقة الطلاب (50 شرحاً - $50) في LinkMind',
-                    'Merhaba, LinkMind Öğrenci Paketi (50 özet - $50) satın almak istiyorum',
-                    'Hello, I want to buy the LinkMind Student Pack (50 summaries - $50)'
+                    'مرحباً، أريد شراء باقة الطلاب (50 شرحاً) في LinkMind',
+                    'Merhaba, LinkMind Öğrenci Paketi (50 özet) satın almak istiyorum',
+                    'Hello, I want to buy the LinkMind Student Pack (50 summaries)'
                   )
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block w-full text-center bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white font-bold py-2.5 rounded-xl text-sm transition hover:opacity-90 cursor-pointer"
+                className="block w-full text-center bg-transparent border border-purple-400/50 text-purple-100 font-bold py-2.5 rounded-xl text-sm transition hover:bg-purple-500/10 cursor-pointer"
               >
-                {tr('شراء عبر واتساب ($50)', 'WhatsApp ile Satın Al ($50)', 'Buy via WhatsApp ($50)')}
+                {tr('شراء عبر واتساب', 'WhatsApp ile Satın Al', 'Buy via WhatsApp')}
               </a>
               <a
                 href={TELEGRAM_CHAT_URL}
@@ -125,9 +123,8 @@ export default function PricingModal({ credits, planType, lang, userId, onClose 
                 rel="noopener noreferrer"
                 className="block w-full text-center bg-transparent border border-purple-400/50 text-purple-100 font-bold py-2.5 rounded-xl text-sm transition hover:bg-purple-500/10 cursor-pointer"
               >
-                {tr('شراء عبر تيليجرام ($50)', 'Telegram ile Satın Al ($50)', 'Buy via Telegram ($50)')}
+                {tr('شراء عبر تيليجرام', 'Telegram ile Satın Al', 'Buy via Telegram')}
               </a>
-              <PiPayButton plan="student" lang={lang} userId={userId} />
             </div>
           </div>
 
@@ -140,22 +137,17 @@ export default function PricingModal({ credits, planType, lang, userId, onClose 
                 </span>
                 <Crown className="w-5 h-5 text-amber-400" />
               </div>
-              <div className="text-3xl font-extrabold text-amber-300 mb-1">
-                $75{' '}
+              <div className="text-3xl font-extrabold text-amber-300 mb-1" dir="ltr">
+                {formatPi(PI_PLANS.creators.pi)}{' '}
                 <span className="text-xs font-normal text-purple-200/85">
                   {tr('/ شهرياً', '/ aylık', '/ month')}
                 </span>
               </div>
-              {/* PI NETWORK (2026-12-06 — نسخة Pi Next): السعر بـ Pi
-                  على سعر الإجماع GCV (غير رسمي). */}
-              <p className="text-sm font-bold text-amber-300" dir="ltr">
-                ≈ {formatPi(PI_PLANS.creators.pi)}
-              </p>
               <p className="text-[11px] text-purple-300/70 mb-1">
                 {tr(
-                  'بسعر الإجماع GCV — سعر مجتمع غير رسمي (1 Pi = $314,159)',
-                  'Topluluk uzlaşı fiyatı GCV — resmi olmayan fiyat (1 Pi = $314,159)',
-                  'At the GCV community consensus price — unofficial (1 Pi = $314,159)'
+                  'بسعر الإجماع GCV',
+                  'GCV uzlaşı fiyatıyla',
+                  'At the GCV consensus price'
                 )}
               </p>
               <p className="text-xs text-purple-200/85 mb-4">
@@ -172,19 +164,20 @@ export default function PricingModal({ credits, planType, lang, userId, onClose 
               </ul>
             </div>
             <div className="space-y-2">
+              <PiPayButton plan="creators" lang={lang} userId={userId} />
               <a
                 href={waLink(
                   tr(
-                    'مرحباً، أريد الاشتراك في باقة صناع المحتوى والمدربين ($75/شهر) في LinkMind',
-                    'Merhaba, LinkMind İçerik Üreticileri ve Eğitmenler paketine abone olmak istiyorum ($75/ay)',
-                    'Hello, I want to subscribe to the LinkMind Creators & Coaches plan ($75/month)'
+                    'مرحباً، أريد الاشتراك في باقة صناع المحتوى والمدربين في LinkMind',
+                    'Merhaba, LinkMind İçerik Üreticileri ve Eğitmenler paketine abone olmak istiyorum',
+                    'Hello, I want to subscribe to the LinkMind Creators & Coaches plan'
                   )
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block w-full text-center bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-[#180a2e] font-extrabold py-2.5 rounded-xl text-sm transition hover:opacity-90 cursor-pointer"
+                className="block w-full text-center bg-transparent border border-amber-400/50 text-amber-200 font-extrabold py-2.5 rounded-xl text-sm transition hover:bg-amber-400/10 cursor-pointer"
               >
-                {tr('اشترك عبر واتساب ($75/شهر)', 'WhatsApp ile Abone Ol ($75/ay)', 'Subscribe via WhatsApp ($75/mo)')}
+                {tr('اشترك عبر واتساب', 'WhatsApp ile Abone Ol', 'Subscribe via WhatsApp')}
               </a>
               <a
                 href={TELEGRAM_CHAT_URL}
@@ -192,9 +185,8 @@ export default function PricingModal({ credits, planType, lang, userId, onClose 
                 rel="noopener noreferrer"
                 className="block w-full text-center bg-transparent border border-amber-400/50 text-amber-200 font-extrabold py-2.5 rounded-xl text-sm transition hover:bg-amber-400/10 cursor-pointer"
               >
-                {tr('اشترك عبر تيليجرام ($75/شهر)', 'Telegram ile Abone Ol ($75/ay)', 'Subscribe via Telegram ($75/mo)')}
+                {tr('اشترك عبر تيليجرام', 'Telegram ile Abone Ol', 'Subscribe via Telegram')}
               </a>
-              <PiPayButton plan="creators" lang={lang} userId={userId} />
             </div>
           </div>
         </div>

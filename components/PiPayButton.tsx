@@ -4,9 +4,10 @@ import React, { useState } from 'react';
 import { PI_PLANS, isPiAvailable, initPi } from '@/lib/pi';
 import type { Language } from '@/lib/translations';
 
-// PI NETWORK (2026-12-06 — نسخة Pi Next): زر «ادفع بـ Pi» في نافذة
-// الأسعار. يعمل فقط داخل Pi Browser؛ الدفع Mainnet أساسي (حساب سيف
-// موثّق KYC) وTestnet بديل عبر NEXT_PUBLIC_PI_NETWORK=testnet.
+// PI NETWORK (2026-12-06 — نسخة Pi Next): زر «شراء بـ Pi» في نافذة
+// الأسعار — وهو زر الشراء الرئيسي (Buy) في كل بطاقة. يعمل فقط داخل
+// Pi Browser؛ الدفع Mainnet أساسي (حساب سيف موثّق KYC) وTestnet بديل
+// عبر NEXT_PUBLIC_PI_NETWORK=testnet.
 // تدفق الدفع: createPayment ← onReadyForServerApproval →
 // POST /api/pi/approve ← onReadyForServerCompletion →
 // POST /api/pi/complete (يمنح الرصيد بعد تأكيد الدفع فقط).
@@ -24,6 +25,13 @@ export default function PiPayButton({
 
   const tr = (ar: string, trText: string, en: string) =>
     lang === 'ar' ? ar : lang === 'tr' ? trText : en;
+
+  // تنسيق زر الشراء الرئيسي البارز (متدرج) حسب الباقة — نفس تنسيق
+  // الزر البارز الذي كان في بطاقة كل باقة.
+  const primaryClass =
+    plan === 'student'
+      ? 'bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white font-bold'
+      : 'bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-[#180a2e] font-extrabold';
 
   const handlePay = () => {
     setMessage('');
@@ -122,11 +130,11 @@ export default function PiPayButton({
         type="button"
         onClick={handlePay}
         disabled={busy}
-        className="block w-full text-center bg-[#2a1650] hover:bg-[#3b1d7a] border border-amber-400/60 text-amber-300 font-bold py-2.5 rounded-xl text-sm transition cursor-pointer disabled:opacity-60"
+        className={`block w-full text-center ${primaryClass} py-2.5 rounded-xl text-sm transition hover:opacity-90 cursor-pointer disabled:opacity-60`}
       >
         {busy
           ? tr('جارٍ معالجة الدفع…', 'Ödeme işleniyor…', 'Processing payment…')
-          : `π ${tr('ادفع بـ Pi', 'Pi ile Öde', 'Pay with Pi')}`}
+          : `π ${tr('شراء', 'Satın Al', 'Buy')}`}
       </button>
       {message && (
         <p className="text-center text-xs text-purple-200/70 mt-2">{message}</p>
