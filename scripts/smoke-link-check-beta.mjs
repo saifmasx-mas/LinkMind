@@ -38,7 +38,7 @@
 //   6. New-account free credits 5 → 10 (DEMO phase): the three
 //      profile-creation inserts (analyze / ask / telegram), the new
 //      migration default, and the UI initial balance are all 10;
-//      the paid plans ($5/50, $12/mo) are unchanged. Static source
+//      the paid plans ($50/50, $75/mo) are unchanged. Static source
 //      checks — no database here; a new profile is created only
 //      when no row exists, so existing balances are untouched.
 
@@ -242,7 +242,7 @@ check(
 // --- 6. New-account free credits: 5 → 10 (2026-11-27, DEMO phase) ------
 // The three profile-creation inserts and the migration default are the
 // only places that set a new account's starting balance; the paid plans
-// ($5/50 credits, $12/mo unlimited) and every existing balance are
+// ($50/50 credits, $75/mo unlimited) and every existing balance are
 // untouched. These are static source checks (no database here): they pin
 // the value so nobody later "fixes" the 10 back to 5 thinking it was a
 // mistake — the 10 is the demo-phase value, and it goes back to 5 only
@@ -263,8 +263,8 @@ check('telegram no longer creates profiles with 5 credits', sourceLacks('app/api
 check('migration default is 10', sourceHas('supabase/migrations/20261127000000_free_credits_10.sql', 'alter column credits set default 10'), true);
 check('UI initial balance is 10', sourceHas('app/page.tsx', 'useState<number>(10)'), true);
 check('UI initial balance is not 5', sourceLacks('app/page.tsx', 'useState<number>(5)'), true);
-check('student plan is still $5 for 50 credits', sourceHas('components/PricingModal.tsx', '$5') && sourceHas('components/PricingModal.tsx', '50 شرحاً'), true);
-check('creator plan is still $12/mo', sourceHas('components/PricingModal.tsx', '$12'), true);
+check('student plan is $50 for 50 credits', sourceHas('components/PricingModal.tsx', '$50') && sourceHas('components/PricingModal.tsx', '50 شرحاً'), true);
+check('creator plan is $75/mo', sourceHas('components/PricingModal.tsx', '$75'), true);
 
 if (failures > 0) {
   console.log(`\n${failures} check(s) FAILED`);

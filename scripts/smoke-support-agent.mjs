@@ -83,8 +83,8 @@ check('English plan question stays English', detectSupportLanguage('What is the 
 check('empty/emoji defaults to Arabic', detectSupportLanguage('👍') === 'ar');
 
 // 3. The knowledge base the bot may answer from: prices, plans, payment.
-check('KB has the student plan price', SUPPORT_KNOWLEDGE.includes('$5') || SUPPORT_KNOWLEDGE.includes('5 دولارات'));
-check('KB has the creators plan price', SUPPORT_KNOWLEDGE.includes('$12') || SUPPORT_KNOWLEDGE.includes('12 دولاراً'));
+check('KB has the student plan price', SUPPORT_KNOWLEDGE.includes('$50') || SUPPORT_KNOWLEDGE.includes('50 دولاراً'));
+check('KB has the creators plan price', SUPPORT_KNOWLEDGE.includes('$75') || SUPPORT_KNOWLEDGE.includes('75 دولاراً'));
 check('KB says payment is manual', SUPPORT_KNOWLEDGE.includes('يدوي'));
 check('KB lists the supported sources', ['YouTube', 'TikTok', 'LinkedIn', 'PDF'].every((s) => SUPPORT_KNOWLEDGE.includes(s)));
 check('KB has the WhatsApp link', SUPPORT_KNOWLEDGE.includes(WHATSAPP_LINK));
