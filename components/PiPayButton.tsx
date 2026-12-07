@@ -1,16 +1,22 @@
 'use client';
 
 import React, { useState } from 'react';
-import { PI_PLANS, isPiAvailable, initPi } from '@/lib/pi';
+import {
+  PI_PLANS,
+  isPiAvailable,
+  initPi,
+  authenticatePiForPayment,
+} from '@/lib/pi';
 import type { Language } from '@/lib/translations';
 
 // PI NETWORK (2026-12-06 — نسخة Pi Next): زر «شراء بـ Pi» في نافذة
 // الأسعار — وهو زر الشراء الرئيسي (Buy) في كل بطاقة. يعمل فقط داخل
 // Pi Browser؛ الدفع Mainnet أساسي (حساب سيف موثّق KYC) وTestnet بديل
 // عبر NEXT_PUBLIC_PI_NETWORK=testnet.
-// تدفق الدفع: createPayment ← onReadyForServerApproval →
-// POST /api/pi/approve ← onReadyForServerCompletion →
-// POST /api/pi/complete (يمنح الرصيد بعد تأكيد الدفع فقط).
+// تدفق الدفع: authenticatePiForPayment ← createPayment ←
+// onReadyForServerApproval → POST /api/pi/approve ←
+// onReadyForServerCompletion → POST /api/pi/complete (يمنح الرصيد بعد
+// تأكيد الدفع فقط).
 export default function PiPayButton({
   plan,
   lang,
@@ -33,7 +39,7 @@ export default function PiPayButton({
       ? 'bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white font-bold'
       : 'bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-[#180a2e] font-extrabold';
 
-  const handlePay = () => {
+  const handlePay = async () => {
     setMessage('');
     if (!isPiAvailable()) {
       setMessage(
@@ -47,6 +53,23 @@ export default function PiPayButton({
     }
     const details = PI_PLANS[plan];
     setBusy(true);
+    // (2026-12-08): صلاحية الدفع (payments) تُطلب هنا فقط، قبل الدفع
+    // مباشرة — لا تُطلب عند تسجيل الدخول، حتى لا تُفشل المصادقة
+    // كاملة بسبب المحفظة. إذا فشلت المصادقة هنا، يُوقف الدفع دون
+    // استدعاء createPayment.
+    try {
+      await authenticatePiForPayment();
+    } catch {
+      setBusy(false);
+      setMessage(
+        tr(
+          'حدث خطأ أثناء الدفع. حاول مجدداً من متصفح Pi.',
+          'Ödeme sırasında bir hata oluştu. Pi Browser üzerinden tekrar deneyin.',
+          'An error occurred during payment. Please try again from Pi Browser.'
+        )
+      );
+      return;
+    }
     initPi();
     window.Pi!.createPayment(
       {
