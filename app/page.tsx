@@ -1414,8 +1414,11 @@ export default function Home() {
                 <p className="text-center text-xs text-purple-200/70">{t.googleBtnNote}</p>
                 <p className="text-center text-xs text-purple-200/60">{t.googleCreatesAccount}</p>
                 {/* PI NETWORK (2026-12-06 — نسخة Pi Next): الدخول عبر Pi
-                    بعد زر Google مباشرة. Google يبقى طريق الدخول الأساسي. */}
-                <PiLoginButton lang={lang} userId={user?.id ?? null} />
+                    بعد زر Google مباشرة. Google يبقى طريق الدخول الأساسي.
+                    على شاشة الدخول لا يوجد مستخدم مسجّل بعد، فـ userId دائماً
+                    null — تمرير user?.id هنا يرفضه TypeScript لأن user مضيّق
+                    إلى never في هذا الفرع. */}
+                <PiLoginButton lang={lang} userId={null} />
               </div>
             </div>
           </main>
