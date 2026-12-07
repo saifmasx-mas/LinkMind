@@ -105,8 +105,22 @@ export async function authenticatePi(): Promise<PiAuthResult> {
     throw new Error('PI_NOT_AVAILABLE');
   }
   initPi();
-  const auth = await window.Pi!.authenticate(['username', 'payments'], () => {
-    // دفع غير مكتمل سابقاً: الخادم يتابعه عبر /api/pi/complete عند الحاجة.
-  });
-  return auth;
+  // مهلة 20 ثانية: إذا لم يرد متصفح Pi أبداً (مثلاً لأن التطبيق ما زال
+  // مسودة وغير موثّق النطاق)، ينتهي الانتظار بخطأ بدل التعليق على
+  // «جارٍ الاتصال بـ Pi…» إلى الأبد؛ زر الدخول يعرض رسالة الفشل أصلاً.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('PI_AUTH_TIMEOUT')), 20000);
+    });
+    const auth = await Promise.race([
+      window.Pi!.authenticate(['username', 'payments'], () => {
+        // دفع غير مكتمل سابقاً: الخادم يتابعه عبر /api/pi/complete عند الحاجة.
+      }),
+      timeout,
+    ]);
+    return auth;
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
 }
