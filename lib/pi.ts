@@ -100,21 +100,24 @@ export function initPi(): boolean {
   }
 }
 
-export async function authenticatePi(): Promise<PiAuthResult> {
+// مصادقة Pi بصلاحيات معينة، مع مهلة 20 ثانية: إذا لم يرد متصفح Pi
+// أبداً ينتهي الانتظار بخطأ بدل التعليق إلى الأبد؛ زر الدخول يعرض
+// رسالة الفشل أصلاً. (PR #42: المهلة أُضيفت بعد تعليق المصادقة على
+// «جارٍ الاتصال بـ Pi…» عندما كان التطبيق مسودة وغير موثّق النطاق.)
+async function authenticateWithScopes(
+  scopes: string[]
+): Promise<PiAuthResult> {
   if (!isPiAvailable()) {
     throw new Error('PI_NOT_AVAILABLE');
   }
   initPi();
-  // مهلة 20 ثانية: إذا لم يرد متصفح Pi أبداً (مثلاً لأن التطبيق ما زال
-  // مسودة وغير موثّق النطاق)، ينتهي الانتظار بخطأ بدل التعليق على
-  // «جارٍ الاتصال بـ Pi…» إلى الأبد؛ زر الدخول يعرض رسالة الفشل أصلاً.
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => reject(new Error('PI_AUTH_TIMEOUT')), 20000);
     });
     const auth = await Promise.race([
-      window.Pi!.authenticate(['username', 'payments'], () => {
+      window.Pi!.authenticate(scopes, () => {
         // دفع غير مكتمل سابقاً: الخادم يتابعه عبر /api/pi/complete عند الحاجة.
       }),
       timeout,
@@ -123,4 +126,20 @@ export async function authenticatePi(): Promise<PiAuthResult> {
   } finally {
     if (timer !== undefined) clearTimeout(timer);
   }
+}
+
+// الدخول عبر Pi: يطلب الهوية فقط (username). صلاحية الدفع (payments)
+// لا تُطلب هنا — وثائق Pi تشترطها «إذا كان تطبيقك يحتاج إجراء
+// مدفوعات»، وتطبيقنا ليس له محفظة مطوّر مضبوطة بعد في البوابة
+// (App wallets — Not set up)، ومحفظة المستخدم تُقفل تلقائياً بسرعة،
+// فطلبها عند الدخول كان يُفشل المصادقة كاملة. تُطلب عند الشراء فقط
+// عبر authenticatePiForPayment.
+export async function authenticatePi(): Promise<PiAuthResult> {
+  return authenticateWithScopes(['username']);
+}
+
+// المصادقة قبل الدفع: تطلب الهوية + صلاحية الدفع. تُستدعى من زر
+// الشراء فقط، قبل createPayment مباشرة.
+export async function authenticatePiForPayment(): Promise<PiAuthResult> {
+  return authenticateWithScopes(['username', 'payments']);
 }
