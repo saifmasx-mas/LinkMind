@@ -14,6 +14,11 @@ import type { NextConfig } from 'next';
 //   script-src, frame-src and connect-src. Without it the browser blocks
 //   the widget and the login page shows an empty space instead of the
 //   human check (PR #2 regression).
+// - Pi Network (2026-12-08): the Pi SDK script loads from
+//   https://sdk.minepi.com and the SDK talks to https://api.minepi.com,
+//   so both origins are allowed in script-src and connect-src. Without
+//   them the browser blocks the SDK, window.Pi stays undefined and the
+//   «Sign in with Pi» button does nothing in Pi Browser.
 const nextConfig: NextConfig = {
   async headers() {
     return [
@@ -31,11 +36,11 @@ const nextConfig: NextConfig = {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
+              "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://sdk.minepi.com",
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: https:",
               "font-src 'self' data:",
-              "connect-src 'self' https://*.supabase.co https://api.telegram.org https://www.youtube.com https://challenges.cloudflare.com",
+              "connect-src 'self' https://*.supabase.co https://api.telegram.org https://www.youtube.com https://challenges.cloudflare.com https://api.minepi.com",
               "frame-src https://challenges.cloudflare.com",
               "frame-ancestors 'none'",
               "base-uri 'self'",
