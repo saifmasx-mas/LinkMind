@@ -175,8 +175,8 @@ export default function PresentationPage() {
 
         <Section icon={CreditCard} title="6 — الباقات والدفع">
           <ul className="space-y-3 list-none">
-            <Item icon={Wallet} title="باقة الطلاب — 5 دولارات" text="50 شرحاً بدفعة واحدة، والرصيد لا تنتهي صلاحيته أبداً." />
-            <Item icon={Trophy} title="باقة صناع المحتوى والمدربين — 12 دولاراً شهرياً" text="شروحات وكتب غير محدودة." />
+            <Item icon={Wallet} title="باقة الطلاب — 50 دولاراً" text="50 شرحاً بدفعة واحدة، والرصيد لا تنتهي صلاحيته أبداً." />
+            <Item icon={Trophy} title="باقة صناع المحتوى والمدربين — 75 دولاراً شهرياً" text="شروحات وكتب غير محدودة." />
             <Item icon={Info} title="بصدق: لا توجد بوابة دفع آلية بعد" text="Stripe و PayPal لا يخدمان الشركات المسجلة في تركيا. الدفع حالياً يدوي عبر واتساب أو تيليجرام، والتفعيل يدوي بعد إتمام الدفع." />
           </ul>
         </Section>
