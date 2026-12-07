@@ -74,7 +74,7 @@ export default function PricingModal({ credits, planType, lang, userId, onClose 
                 <Zap className="w-5 h-5 text-fuchsia-400" />
               </div>
               <div className="text-3xl font-extrabold text-white mb-1">
-                $5{' '}
+                $50{' '}
                 <span className="text-xs font-normal text-purple-300/85">
                   {tr('/ 50 شرحاً', '/ 50 özet', '/ 50 summaries')}
                 </span>
@@ -108,16 +108,16 @@ export default function PricingModal({ credits, planType, lang, userId, onClose 
               <a
                 href={waLink(
                   tr(
-                    'مرحباً، أريد شراء باقة الطلاب (50 شرحاً - $5) في LinkMind',
-                    'Merhaba, LinkMind Öğrenci Paketi (50 özet - $5) satın almak istiyorum',
-                    'Hello, I want to buy the LinkMind Student Pack (50 summaries - $5)'
+                    'مرحباً، أريد شراء باقة الطلاب (50 شرحاً - $50) في LinkMind',
+                    'Merhaba, LinkMind Öğrenci Paketi (50 özet - $50) satın almak istiyorum',
+                    'Hello, I want to buy the LinkMind Student Pack (50 summaries - $50)'
                   )
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="block w-full text-center bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white font-bold py-2.5 rounded-xl text-sm transition hover:opacity-90 cursor-pointer"
               >
-                {tr('شراء عبر واتساب ($5)', 'WhatsApp ile Satın Al ($5)', 'Buy via WhatsApp ($5)')}
+                {tr('شراء عبر واتساب ($50)', 'WhatsApp ile Satın Al ($50)', 'Buy via WhatsApp ($50)')}
               </a>
               <a
                 href={TELEGRAM_CHAT_URL}
@@ -125,7 +125,7 @@ export default function PricingModal({ credits, planType, lang, userId, onClose 
                 rel="noopener noreferrer"
                 className="block w-full text-center bg-transparent border border-purple-400/50 text-purple-100 font-bold py-2.5 rounded-xl text-sm transition hover:bg-purple-500/10 cursor-pointer"
               >
-                {tr('شراء عبر تيليجرام ($5)', 'Telegram ile Satın Al ($5)', 'Buy via Telegram ($5)')}
+                {tr('شراء عبر تيليجرام ($50)', 'Telegram ile Satın Al ($50)', 'Buy via Telegram ($50)')}
               </a>
               <PiPayButton plan="student" lang={lang} userId={userId} />
             </div>
@@ -141,7 +141,7 @@ export default function PricingModal({ credits, planType, lang, userId, onClose 
                 <Crown className="w-5 h-5 text-amber-400" />
               </div>
               <div className="text-3xl font-extrabold text-amber-300 mb-1">
-                $12{' '}
+                $75{' '}
                 <span className="text-xs font-normal text-purple-200/85">
                   {tr('/ شهرياً', '/ aylık', '/ month')}
                 </span>
@@ -175,16 +175,16 @@ export default function PricingModal({ credits, planType, lang, userId, onClose 
               <a
                 href={waLink(
                   tr(
-                    'مرحباً، أريد الاشتراك في باقة صناع المحتوى والمدربين ($12/شهر) في LinkMind',
-                    'Merhaba, LinkMind İçerik Üreticileri ve Eğitmenler paketine abone olmak istiyorum ($12/ay)',
-                    'Hello, I want to subscribe to the LinkMind Creators & Coaches plan ($12/month)'
+                    'مرحباً، أريد الاشتراك في باقة صناع المحتوى والمدربين ($75/شهر) في LinkMind',
+                    'Merhaba, LinkMind İçerik Üreticileri ve Eğitmenler paketine abone olmak istiyorum ($75/ay)',
+                    'Hello, I want to subscribe to the LinkMind Creators & Coaches plan ($75/month)'
                   )
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="block w-full text-center bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-[#180a2e] font-extrabold py-2.5 rounded-xl text-sm transition hover:opacity-90 cursor-pointer"
               >
-                {tr('اشترك عبر واتساب ($12/شهر)', 'WhatsApp ile Abone Ol ($12/ay)', 'Subscribe via WhatsApp ($12/mo)')}
+                {tr('اشترك عبر واتساب ($75/شهر)', 'WhatsApp ile Abone Ol ($75/ay)', 'Subscribe via WhatsApp ($75/mo)')}
               </a>
               <a
                 href={TELEGRAM_CHAT_URL}
@@ -192,7 +192,7 @@ export default function PricingModal({ credits, planType, lang, userId, onClose 
                 rel="noopener noreferrer"
                 className="block w-full text-center bg-transparent border border-amber-400/50 text-amber-200 font-extrabold py-2.5 rounded-xl text-sm transition hover:bg-amber-400/10 cursor-pointer"
               >
-                {tr('اشترك عبر تيليجرام ($12/شهر)', 'Telegram ile Abone Ol ($12/ay)', 'Subscribe via Telegram ($12/mo)')}
+                {tr('اشترك عبر تيليجرام ($75/شهر)', 'Telegram ile Abone Ol ($75/ay)', 'Subscribe via Telegram ($75/mo)')}
               </a>
               <PiPayButton plan="creators" lang={lang} userId={userId} />
             </div>

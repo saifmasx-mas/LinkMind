@@ -14,14 +14,14 @@ export const PI_GCV_USD = 314159;
 
 export const PI_PLANS = {
   student: {
-    usd: 5,
-    pi: 0.00001592,
+    usd: 50,
+    pi: 0.00015916,
     credits: 50,
     memo: 'LinkMind Student Pack — 50 summaries',
   },
   creators: {
-    usd: 12,
-    pi: 0.0000382,
+    usd: 75,
+    pi: 0.00023873,
     credits: 0, // باقة شهرية غير محدودة (plan_type = 'pro')
     memo: 'LinkMind Creators Plan — 1 month',
   },
