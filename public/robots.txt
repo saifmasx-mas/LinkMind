@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Allow: /presentation
+Allow: /privacy
+Allow: /signup
+Disallow: /api/
+Disallow: /admin/
+Disallow: /auth/
+
+Sitemap: https://link-mind-bay.vercel.app/sitemap.xml

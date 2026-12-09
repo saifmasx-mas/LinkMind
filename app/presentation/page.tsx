@@ -32,6 +32,23 @@ import {
   Trophy,
   Wallet,
 } from 'lucide-react';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'العرض التقديمي | LinkMind',
+  description:
+    'تعرّف على LinkMind: ذاكرتك السحابية الذكية التي تلخّص روابط يوتيوب وفيسبوك وتيك توك وإكس والكتب بالذكاء الاصطناعي، وتحفظها في مكتبة سحابية تبحث فيها من أي جهاز.',
+  alternates: { canonical: '/presentation' },
+  openGraph: {
+    title: 'العرض التقديمي | LinkMind',
+    description:
+      'تعرّف على LinkMind: ذاكرتك السحابية الذكية التي تلخّص روابط يوتيوب وفيسبوك وتيك توك وإكس والكتب بالذكاء الاصطناعي.',
+    url: 'https://link-mind-bay.vercel.app/presentation',
+    siteName: 'LinkMind',
+    locale: 'ar',
+    type: 'website',
+  },
+};
 
 function Section({
   icon: Icon,
