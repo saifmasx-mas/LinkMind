@@ -20,8 +20,47 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://link-mind-bay.vercel.app'),
   title: 'LinkMind | ذاكرتك الثانية الذكية',
   description: 'حوّل الروابط والفيديوهات والكتب إلى ملخصات وخطوات عملية بالذكاء الاصطناعي',
+  keywords: [
+    'تلخيص الروابط',
+    'تلخيص الكتب',
+    'تلخيص فيديو يوتيوب',
+    'ملخصات بالذكاء الاصطناعي',
+    'حفظ الروابط',
+    'مكتبة سحابية',
+    'LinkMind',
+  ],
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    title: 'LinkMind | ذاكرتك الثانية الذكية',
+    description: 'حوّل الروابط والفيديوهات والكتب إلى ملخصات وخطوات عملية بالذكاء الاصطناعي',
+    url: 'https://link-mind-bay.vercel.app',
+    siteName: 'LinkMind',
+    locale: 'ar',
+    type: 'website',
+    images: [
+      {
+        url: '/icon-512.png',
+        width: 512,
+        height: 512,
+        alt: 'LinkMind',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'LinkMind | ذاكرتك الثانية الذكية',
+    description: 'حوّل الروابط والفيديوهات والكتب إلى ملخصات وخطوات عملية بالذكاء الاصطناعي',
+    images: ['/icon-512.png'],
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,

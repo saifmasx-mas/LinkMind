@@ -1412,6 +1412,35 @@ export default function Home() {
                 <p className="text-center text-xs text-purple-200/60">{t.googleCreatesAccount}</p>
               </div>
             </div>
+            {/* SEO (2026-12-09): قسم تعريفي عام صغير تحت بطاقة الدخول،
+                يشرح الخدمة بكلمات بسيطة حتى يجد غوغل نصاً مفهرساً على
+                الصفحة الرئيسية. لا يمسّ بطاقة الدخول ولا التصميم ولا الألوان. */}
+            <section className="mt-6 bg-[#120926]/60 border border-purple-500/20 rounded-2xl px-5 py-4 text-center">
+              <h2 className="text-sm font-extrabold text-amber-300 mb-1.5">
+                {lang === 'ar'
+                  ? 'ما هو LinkMind؟'
+                  : lang === 'tr'
+                    ? 'LinkMind nedir?'
+                    : 'What is LinkMind?'}
+              </h2>
+              <p className="text-xs leading-relaxed text-purple-200/85">
+                {lang === 'ar'
+                  ? 'LinkMind ذاكرتك السحابية الذكية: احفظ روابط يوتيوب وفيسبوك وتيك توك وإكس والمقالات والكتب، واحصل على ملخص وخطوات عملية بالذكاء الاصطناعي، وابحث في مكتبتك من أي جهاز.'
+                  : lang === 'tr'
+                    ? 'LinkMind akıllı bulut hafızanızdır: YouTube, Facebook, TikTok ve X bağlantılarını, makaleleri ve kitapları kaydedin, yapay zekâ ile özet ve pratik adımlar alın, kitaplığınızda her cihazdan arama yapın.'
+                    : 'LinkMind is your smart cloud memory: save YouTube, Facebook, TikTok and X links, articles and books, get an AI summary with practical steps, and search your library from any device.'}
+              </p>
+              <a
+                href="/presentation"
+                className="inline-block mt-2 text-xs font-bold text-amber-300/90 hover:text-amber-200 underline underline-offset-2"
+              >
+                {lang === 'ar'
+                  ? 'اعرف المزيد عن LinkMind'
+                  : lang === 'tr'
+                    ? 'LinkMind hakkında daha fazla bilgi'
+                    : 'Learn more about LinkMind'}
+              </a>
+            </section>
           </main>
         ) : (
           /* لوحة التحكم السحابية */
