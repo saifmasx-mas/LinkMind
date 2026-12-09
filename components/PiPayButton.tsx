@@ -59,13 +59,17 @@ export default function PiPayButton({
     // استدعاء createPayment.
     try {
       await authenticatePiForPayment();
-    } catch {
+    } catch (err) {
+      // (2026-12-09 — تشخيص خطأ الدفع): مثل زر الدخول، يُعرض سبب
+      // الخطأ الحقيقي بدل الرسالة العامة فقط.
+      console.error('Pi payment auth failed:', err);
+      const reason = (err instanceof Error ? err.message : String(err)).slice(0, 200);
       setBusy(false);
       setMessage(
         tr(
-          'حدث خطأ أثناء الدفع. حاول مجدداً من متصفح Pi.',
-          'Ödeme sırasında bir hata oluştu. Pi Browser üzerinden tekrar deneyin.',
-          'An error occurred during payment. Please try again from Pi Browser.'
+          `حدث خطأ أثناء الدفع. (السبب: ${reason})`,
+          `Ödeme sırasında bir hata oluştu. (Neden: ${reason})`,
+          `An error occurred during payment. (Reason: ${reason})`
         )
       );
       return;
@@ -133,13 +137,16 @@ export default function PiPayButton({
             tr('ألغيت عملية الدفع.', 'Ödeme iptal edildi.', 'Payment cancelled.')
           );
         },
-        onError: () => {
+        onError: (error: Error) => {
+          // (2026-12-09 — تشخيص خطأ الدفع): يُعرض سبب خطأ الـ SDK نفسه.
+          console.error('Pi payment failed:', error);
+          const reason = (error instanceof Error ? error.message : String(error)).slice(0, 200);
           setBusy(false);
           setMessage(
             tr(
-              'حدث خطأ أثناء الدفع. حاول مجدداً من متصفح Pi.',
-              'Ödeme sırasında bir hata oluştu. Pi Browser üzerinden tekrar deneyin.',
-              'An error occurred during payment. Please try again from Pi Browser.'
+              `حدث خطأ أثناء الدفع. (السبب: ${reason})`,
+              `Ödeme sırasında bir hata oluştu. (Neden: ${reason})`,
+              `An error occurred during payment. (Reason: ${reason})`
             )
           );
         },

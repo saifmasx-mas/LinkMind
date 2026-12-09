@@ -62,12 +62,17 @@ export default function PiLoginButton({
           `Your Pi account is verified: @${auth.user.username}`
         )
       );
-    } catch {
+    } catch (err) {
+      // (2026-12-09 — تشخيص خطأ الدخول): الخطأ الحقيقي كان يُبتلع هنا
+      // وتظهر رسالة عامة فقط، فلا أحد يعرف سبب الفشل. الآن يُعرض سبب
+      // الخطأ نفسه بعد الرسالة، ويُسجَّل في وحدة تحكم المتصفح.
+      console.error('Pi login failed:', err);
+      const reason = (err instanceof Error ? err.message : String(err)).slice(0, 200);
       setMessage(
         tr(
-          'تعذّر تسجيل الدخول عبر Pi. حاول مجدداً من متصفح Pi.',
-          'Pi ile giriş başarısız oldu. Pi Browser üzerinden tekrar deneyin.',
-          'Pi sign-in failed. Please try again from Pi Browser.'
+          `تعذّر تسجيل الدخول عبر Pi. (السبب: ${reason})`,
+          `Pi ile giriş başarısız oldu. (Neden: ${reason})`,
+          `Pi sign-in failed. (Reason: ${reason})`
         )
       );
     } finally {
