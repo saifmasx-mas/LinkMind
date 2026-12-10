@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     title: 'إنشاء حساب | LinkMind',
     description:
       'أنشئ حسابك في LinkMind واحفظ روابطك وكتبك في مكتبة سحابية ذكية مع ملخصات بالذكاء الاصطناعي.',
-    url: 'https://link-mind-bay.vercel.app/signup',
+    url: 'https://www.mylinkmind.com/signup',
     siteName: 'LinkMind',
     locale: 'ar',
     type: 'website',
