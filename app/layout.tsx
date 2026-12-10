@@ -20,7 +20,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://link-mind-bay.vercel.app'),
+  metadataBase: new URL('https://www.mylinkmind.com'),
   title: 'LinkMind | ذاكرتك الثانية الذكية',
   description: 'حوّل الروابط والفيديوهات والكتب إلى ملخصات وخطوات عملية بالذكاء الاصطناعي',
   keywords: [
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'LinkMind | ذاكرتك الثانية الذكية',
     description: 'حوّل الروابط والفيديوهات والكتب إلى ملخصات وخطوات عملية بالذكاء الاصطناعي',
-    url: 'https://link-mind-bay.vercel.app',
+    url: 'https://www.mylinkmind.com',
     siteName: 'LinkMind',
     locale: 'ar',
     type: 'website',
