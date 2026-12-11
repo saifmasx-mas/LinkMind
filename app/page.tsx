@@ -2040,14 +2040,14 @@ export default function Home() {
                 </span>
               </a>
               <a
-                href="mailto:saif.masx@gmail.com"
+                href="mailto:saif@mylinkmind.com"
                 className="flex items-center gap-3 w-full border border-purple-500/40 bg-purple-900/40 hover:bg-purple-800/60 text-white font-bold py-3 px-4 rounded-xl transition"
               >
                 <Mail className="w-5 h-5 shrink-0 text-amber-300" />
                 <span className="flex flex-col items-start leading-tight min-w-0">
                   <span>{t.footerContactEmail}</span>
                   <span className="text-xs font-semibold text-purple-200/80 select-all break-all" dir="ltr">
-                    saif.masx@gmail.com
+                    saif@mylinkmind.com
                   </span>
                 </span>
               </a>
