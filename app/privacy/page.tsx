@@ -80,11 +80,11 @@ export default function PrivacyPage() {
               +905362515878
             </a>
             <a
-              href="mailto:saif.masx@gmail.com"
+              href="mailto:saif@mylinkmind.com"
               className="flex items-center gap-1.5 text-amber-300 hover:text-amber-200 transition"
             >
               <Mail className="w-4 h-4" />
-              saif.masx@gmail.com
+              saif@mylinkmind.com
             </a>
           </div>
         </section>
