@@ -14,7 +14,7 @@
  */
 
 export const WHATSAPP_LINK = 'https://wa.me/905362515878';
-export const SITE_URL = 'https://link-mind-bay.vercel.app';
+export const SITE_URL = 'https://pi.mylinkmind.com';
 export const TELEGRAM_BOT_USERNAME = 'saifmas_bot';
 
 /**
