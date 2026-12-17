@@ -1410,6 +1410,12 @@ export default function Home() {
                     إلى كلمة مرور. */}
                 <p className="text-center text-xs text-purple-200/70">{t.googleBtnNote}</p>
                 <p className="text-center text-xs text-purple-200/60">{t.googleCreatesAccount}</p>
+                <p className="text-[11px] text-center text-purple-300/75">
+                  {lang === 'ar' ? 'بالمتابعة عبر Google فأنت توافق على ' : lang === 'tr' ? 'Google ile devam ederek ' : 'By continuing with Google you accept the '}
+                  <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-amber-300 underline underline-offset-2">
+                    {lang === 'ar' ? 'شروط الاستخدام' : lang === 'tr' ? 'kullanım şartlarını kabul etmiş olursunuz' : 'Terms of Use'}
+                  </a>
+                </p>
               </div>
             </div>
             {/* SEO (2026-12-09): قسم تعريفي عام صغير تحت بطاقة الدخول،
@@ -2097,6 +2103,13 @@ export default function Home() {
             >
               <FileText className="w-4 h-4" />
               {t.footerPrivacyPage}
+            </a>
+            <a
+              href="/terms"
+              className="flex items-center gap-1.5 text-purple-200/85 hover:text-white transition"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              {lang === 'ar' ? 'شروط الاستخدام' : lang === 'tr' ? 'Kullanım Şartları' : 'Terms of Use'}
             </a>
             <a
               href="/presentation"
