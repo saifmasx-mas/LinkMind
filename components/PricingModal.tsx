@@ -58,6 +58,11 @@ export default function PricingModal({ credits, planType, lang, onClose }: Prici
             )}
           </p>
           <p className="text-xs text-purple-200/85 mt-2">{t.paymentUnavailable}</p>
+          <p className="text-[11px] text-purple-300/75 mt-1">
+            <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-amber-300 underline underline-offset-2">
+              {tr('شروط الاستخدام والباقات والدفع', 'Kullanım, paket ve ödeme şartları', 'Terms of use, plans and payment')}
+            </a>
+          </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

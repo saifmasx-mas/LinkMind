@@ -29,6 +29,8 @@ export default function SignupPage() {
   const [authMessage, setAuthMessage] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
+  // شروط الاستخدام (2026-12-17): موافقة إلزامية قبل إنشاء حساب جديد.
+  const [termsAccepted, setTermsAccepted] = useState(false);
 
   // Cloudflare Turnstile (same as the login page): the "are you a
   // robot" check. The public site key comes from the env var; when it
@@ -108,6 +110,16 @@ export default function SignupPage() {
     setAuthMessage('');
     if (!email || !password) {
       setAuthError(t.authFieldsRequired);
+      return;
+    }
+    if (!termsAccepted) {
+      setAuthError(
+        lang === 'ar'
+          ? 'اقرأ شروط الاستخدام ووافق عليها أولاً لإنشاء حسابك.'
+          : lang === 'tr'
+            ? 'Hesap oluşturmak için önce kullanım şartlarını okuyup kabul edin.'
+            : 'Please read and accept the Terms of Use first to create your account.'
+      );
       return;
     }
 
@@ -291,6 +303,22 @@ export default function SignupPage() {
               </div>
             )}
 
+            <label className="flex items-start gap-2 text-xs text-purple-200/90 cursor-pointer pt-1">
+              <input
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(e) => setTermsAccepted(e.target.checked)}
+                className="mt-0.5 accent-amber-400 w-4 h-4 cursor-pointer"
+              />
+              <span>
+                {lang === 'ar' ? 'قرأت ' : lang === 'tr' ? '' : 'I have read and accept the '}
+                <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-amber-300 underline underline-offset-2 font-bold">
+                  {lang === 'ar' ? 'شروط الاستخدام' : lang === 'tr' ? 'Kullanım şartlarını' : 'Terms of Use'}
+                </a>
+                {lang === 'ar' ? ' وأوافق عليها' : lang === 'tr' ? ' okudum ve kabul ediyorum' : ''}
+              </span>
+            </label>
+
             <div className="flex flex-col gap-2.5 pt-2">
               <button
                 onClick={handleSignUp}
@@ -338,6 +366,12 @@ export default function SignupPage() {
                 إلى كلمة مرور. */}
             <p className="text-center text-xs text-purple-200/70">{t.googleBtnNote}</p>
             <p className="text-center text-xs text-purple-200/60">{t.googleCreatesAccount}</p>
+            <p className="text-[11px] text-center text-purple-300/75">
+              {lang === 'ar' ? 'بالمتابعة عبر Google فأنت توافق على ' : lang === 'tr' ? 'Google ile devam ederek ' : 'By continuing with Google you accept the '}
+              <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-amber-300 underline underline-offset-2">
+                {lang === 'ar' ? 'شروط الاستخدام' : lang === 'tr' ? 'kullanım şartlarını kabul etmiş olursunuz' : 'Terms of Use'}
+              </a>
+            </p>
 
             <p className="text-center text-sm text-purple-200/80 pt-2">
               {t.alreadyHaveAccount}{' '}
