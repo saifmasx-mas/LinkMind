@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { translations, Language } from '@/lib/translations';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { isSupabaseConfigured } from '@/lib/supabase';
 import TurnstileWidget, {
   TurnstileWidgetHandle,
 } from '@/components/TurnstileWidget';
@@ -39,15 +39,20 @@ export default function SignupPage() {
   const turnstileRef = useRef<TurnstileWidgetHandle>(null);
   const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
-  // A signed-in user has no business on the signup page.
+  // A signed-in user has no business on the signup page. Cookie
+  // session (2026-12-24): ask the server who the HttpOnly cookie
+  // belongs to instead of reading a token from localStorage.
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
-        router.replace('/');
-      } else {
-        setCheckingSession(false);
-      }
-    });
+    fetch('/api/auth/session')
+      .then((res) => (res.ok ? res.json() : { user: null }))
+      .then((data: { user?: unknown }) => {
+        if (data.user) {
+          router.replace('/');
+        } else {
+          setCheckingSession(false);
+        }
+      })
+      .catch(() => setCheckingSession(false));
   }, [router]);
 
   useEffect(() => {
@@ -138,19 +143,29 @@ export default function SignupPage() {
       setAuthBusy(false);
       return;
     }
-    let data, error;
+    // Cookie session: account creation runs on the server; a session
+    // returned at once lands in HttpOnly cookies, and the email
+    // confirmation code is exchanged server-side too.
+    let data: { session?: boolean; error?: string };
     try {
-      ({ data, error } = await Promise.race([
-        supabase.auth.signUp({
-          // I4: email confirmation must land on the dedicated callback page.
-          email: email.trim(),
-          password,
-          options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
-        }),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('auth-timeout')), 15000)
-        ),
-      ]));
+      const res = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), password }),
+        signal: AbortSignal.timeout(15000),
+      });
+      data = (await res.json().catch(() => ({}))) as typeof data;
+      if (!res.ok) {
+        setAuthBusy(false);
+        console.error('Sign-up failed:', data.error);
+        // Generic on purpose: the server never reveals whether the
+        // email was already registered, and neither does this page.
+        setAuthError(data.error === 'rate_limited' ? t.authRateLimited : t.signupFailed);
+        // The token was already spent on the server check, so it cannot
+        // be reused for the next attempt.
+        resetTurnstile();
+        return;
+      }
     } catch {
       setAuthBusy(false);
       setAuthError(t.authNetworkError);
@@ -158,15 +173,7 @@ export default function SignupPage() {
       return;
     }
     setAuthBusy(false);
-    if (error) {
-      console.error('Sign-up failed:', error.message);
-      // Generic on purpose: Supabase distinguishes «already
-      // registered», and the login page never reveals that either.
-      setAuthError(error.message.toLowerCase().includes('rate limit') || error.message.toLowerCase().includes('too many') ? t.authRateLimited : t.signupFailed);
-      // The token was already spent on the server check, so it cannot
-      // be reused for the next attempt.
-      resetTurnstile();
-    } else {
+    {
       // ADMIN SIGNUP NOTIFY: tell the server right away so the admin
       // gets a Telegram message. Works even before email confirmation,
       // because the server verifies the new account itself.
@@ -189,19 +196,9 @@ export default function SignupPage() {
     // Cloudflare Turnstile: the Google button needs the human check too.
     if (!(await verifyTurnstile())) return;
     setAuthBusy(true);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        // I4: the dedicated /auth/callback page exists for exactly this.
-        redirectTo: `${window.location.origin}/auth/callback`,
-      },
-    });
-    setAuthBusy(false);
-    if (error) {
-      console.error('Google sign-up failed:', error.message);
-      setAuthError(t.googleFailed);
-      resetTurnstile();
-    }
+    // Cookie session: the server starts Google OAuth (PKCE verifier
+    // in an HttpOnly cookie) and exchanges the returning code itself.
+    window.location.href = '/api/auth/google';
   };
 
   if (checkingSession) {

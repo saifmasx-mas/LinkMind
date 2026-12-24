@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from 'react';
 import { translations, Language } from '@/lib/translations';
-import { supabase } from '@/lib/supabase';
 import LanguageDropdown from '@/components/LanguageDropdown';
 import {
   Bell,
@@ -47,20 +46,17 @@ export default function AdminSignupsPage() {
   const loadSignups = async () => {
     setLoading(true);
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session) {
+      // Cookie session (2026-12-24): the HttpOnly cookie rides along
+      // automatically; the server decides whether it belongs to the
+      // admin. 401 = not signed in, 403 = signed in but not admin.
+      const res = await fetch('/api/admin/signups', {
+        headers: { 'Content-Type': 'application/json' },
+      });
+      if (res.status === 401) {
         setStatus('login');
         return;
       }
-      const res = await fetch('/api/admin/signups', {
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.access_token}`,
-        },
-      });
-      if (res.status === 401 || res.status === 403) {
+      if (res.status === 403) {
         setStatus('forbidden');
         return;
       }

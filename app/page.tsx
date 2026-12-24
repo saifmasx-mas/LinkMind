@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { translations, Language } from '@/lib/translations';
-import { supabase, isSupabaseConfigured } from '@/lib/supabase';
+import { isSupabaseConfigured } from '@/lib/supabase';
 import { detectSource } from '@/lib/source-detect';
 import { parseHttpUrl } from '@/lib/link-check';
 import { isBetaContent } from '@/lib/beta-content';
@@ -18,7 +18,14 @@ import {
   stripBookChapters,
   type BookChapterData,
 } from '@/lib/book-reader';
-import { User } from '@supabase/supabase-js';
+// Cookie session (2026-12-24): the page never holds a session token.
+// Identity comes from GET /api/auth/session, which reads the HttpOnly
+// cookie on the server; only this public shape reaches the browser.
+interface SessionUser {
+  id: string;
+  email: string | null;
+  created_at: string;
+}
 import OrbitalHub, { SourceFilter } from '@/components/OrbitalHub';
 import LanguageDropdown from '@/components/LanguageDropdown';
 import PricingModal from '@/components/PricingModal';
@@ -101,7 +108,7 @@ function isBloggerUrl(url: string): boolean {
 
 export default function Home() {
   const [lang, setLang] = useState<Language>('ar');
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<SessionUser | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -261,15 +268,12 @@ export default function Home() {
   const isFetchTimeout = (err: unknown): boolean =>
     err instanceof DOMException && err.name === 'TimeoutError';
 
-  // Authorization header for the authenticated API routes (C1).
-  const authHeaders = async (): Promise<Record<string, string>> => {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    return session
-      ? { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }
-      : { 'Content-Type': 'application/json' };
-  };
+  // Cookie session (2026-12-24): API routes authenticate from the
+  // HttpOnly cookie the browser sends automatically — no token is
+  // read or attached by page JavaScript any more.
+  const authHeaders = async (): Promise<Record<string, string>> => ({
+    'Content-Type': 'application/json',
+  });
 
   const sourceCounts: Record<SourceFilter, number> = {
     all: bookmarks.length,
@@ -291,16 +295,32 @@ export default function Home() {
   };
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
-      setAuthLoading(false);
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-    });
-
-    return () => subscription.unsubscribe();
+    // Cookie session migration: erase any pre-migration Supabase
+    // session left in localStorage so the old token cannot linger in
+    // the browser. The server no longer accepts it either way.
+    try {
+      for (const key of Object.keys(window.localStorage)) {
+        if (key.startsWith('sb-') && key.includes('auth-token')) {
+          window.localStorage.removeItem(key);
+        }
+      }
+    } catch {
+      // Storage unavailable: nothing to clean.
+    }
+    // A failed Google/email callback lands here with ?auth_error=1.
+    if (new URLSearchParams(window.location.search).has('auth_error')) {
+      setAuthError(genericAuthError());
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+    // Cookie session: ask the server who the HttpOnly cookie belongs
+    // to. A failure simply shows the login card (safe shape).
+    fetch('/api/auth/session')
+      .then((res) => (res.ok ? res.json() : { user: null }))
+      .then((data: { user?: SessionUser | null }) => {
+        setUser(data.user ?? null);
+      })
+      .catch(() => setUser(null))
+      .finally(() => setAuthLoading(false));
   }, []);
 
   // التصميم (2026-11-24): حدّث لغة الصفحة واتجاهها عند تبديل اللغة،
@@ -312,8 +332,7 @@ export default function Home() {
 
   useEffect(() => {
     if (user) {
-      fetchBookmarks();
-      fetchUserProfile();
+      fetchLibrary();
       checkIsAdmin();
       // ADMIN SIGNUP NOTIFY: a Google (or any OAuth) account has no
       // signUp call on this page, so a first login is detected here:
@@ -347,22 +366,45 @@ export default function Home() {
     }
   }, [completedSteps]);
 
-  const fetchUserProfile = async () => {
+  // Cookie session (2026-12-24, plan step 3): library + credit
+  // profile come from /api/library, scoped server-side to the user
+  // the HttpOnly cookie verifies — the browser no longer queries the
+  // database directly.
+  const fetchLibrary = async () => {
     if (!user) return;
     try {
-      const { data } = await supabase
-        .from('user_profiles')
-        .select('credits, plan_type')
-        .eq('user_id', user.id)
-        .single();
-
-      if (data) {
-        setCredits(data.credits);
-        setPlanType(data.plan_type === 'pro' ? 'pro' : 'free');
+      const res = await fetch('/api/library');
+      if (res.ok) {
+        const data = (await res.json()) as {
+          bookmarks?: Array<Record<string, unknown>>;
+          profile?: { credits?: number; plan_type?: string } | null;
+        };
+        if (Array.isArray(data.bookmarks)) {
+          const formatted = data.bookmarks.map((item) => ({
+            ...(item as unknown as Bookmark),
+            checklist: safeJsonArray(item.checklist) as string[],
+            embedding: safeJsonArray(item.embedding) as number[],
+            created_at: new Date(
+              item.created_at as string
+            ).toLocaleString(),
+          }));
+          setBookmarks(formatted);
+        }
+        if (data.profile) {
+          if (typeof data.profile.credits === 'number') {
+            setCredits(data.profile.credits);
+          }
+          setPlanType(data.profile.plan_type === 'pro' ? 'pro' : 'free');
+        }
       }
+    } catch {
+      // Library stays as-is; the loaded flags below still settle.
     } finally {
-      // حتى لو فشل الطلب، انتهى التحميل — يبقى الرصيد الأولي
+      // حتى لو فشل الجلب، انتهى التحميل — تُعرض حينها رسالة
+      // «المكتبة فارغة» (وهي الحالة القديمة عند خطأ حقيقي)،
+      // ولا يبقى التحميل عالقاً إلى الأبد. ويبقى الرصيد الأولي
       // (10 لحساب جديد) ولا يبقى الزر عالقاً على «…».
+      setLibraryLoaded(true);
       setProfileLoaded(true);
     }
   };
@@ -410,37 +452,6 @@ export default function Home() {
     return [];
   };
 
-  const fetchBookmarks = async () => {
-    if (!user) return;
-    try {
-      // C3: ask only for this user's rows (RLS is the second line of defence,
-      // not the only one).
-      const { data, error } = await supabase
-        .from('bookmarks')
-        // SECURITY (2026-11-24 audit): select only the columns the UI uses
-        // instead of '*', so a future private column can never leak to the
-        // browser. `embedding` is still needed for local semantic search.
-        .select('id, url, title, summary, category, image_url, checklist, embedding, created_at')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
-
-      if (!error && data) {
-        const formatted = data.map((item) => ({
-          ...item,
-          checklist: safeJsonArray(item.checklist) as string[],
-          embedding: safeJsonArray(item.embedding) as number[],
-          created_at: new Date(item.created_at).toLocaleString(),
-        }));
-        setBookmarks(formatted);
-      }
-    } finally {
-      // حتى لو فشل الجلب، انتهى التحميل — تُعرض حينها رسالة
-      // «المكتبة فارغة» (وهي الحالة القديمة عند خطأ حقيقي)،
-      // ولا يبقى التحميل عالقاً إلى الأبد.
-      setLibraryLoaded(true);
-    }
-  };
-
   // SIGNUP PAGE (2026-11-28): account creation moved to the standalone
   // /signup page — this handler is login-only now. The old combined
   // button ran signUp in place and, with empty fields or a missing
@@ -461,22 +472,29 @@ export default function Home() {
     setAuthBusy(true);
     try {
       if (!(await verifyTurnstile())) return;
-      // A hung auth request must end in a clear message, not silence.
-      const { error } = await Promise.race([
-        supabase.auth.signInWithPassword({ email: cleanEmail, password }),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('auth-timeout')), 15000)
-        ),
-      ]);
-      if (error) {
-        console.error('Auth failed:', error.message);
-        const msg = error.message.toLowerCase();
+      // Cookie session: sign-in runs on the server, which sets the
+      // HttpOnly session cookies. A hung request must end in a clear
+      // message, not silence (15s abort, as before).
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail, password }),
+        signal: AbortSignal.timeout(15000),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        user?: SessionUser;
+        error?: string;
+      };
+      if (res.ok && data.user) {
+        setUser(data.user);
+      } else {
+        console.error('Auth failed:', data.error);
         setAuthError(
-          msg.includes('email not confirmed')
+          data.error === 'email_not_confirmed'
             ? t.emailNotConfirmed
-            : msg.includes('rate limit') || msg.includes('too many')
+            : data.error === 'rate_limited'
               ? t.authRateLimited
-              : msg.includes('fetch') || msg.includes('network')
+              : data.error === 'network'
                 ? t.authNetworkError
                 : genericAuthError()
         );
@@ -495,19 +513,9 @@ export default function Home() {
     // Cloudflare Turnstile: the Google button needs the human check too.
     if (!(await verifyTurnstile())) return;
     setAuthBusy(true);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        // I4: the dedicated /auth/callback page exists for exactly this.
-        redirectTo: `${window.location.origin}/auth/callback`,
-      },
-    });
-    setAuthBusy(false);
-    if (error) {
-      console.error('Google sign-in failed:', error.message);
-      setAuthError(genericAuthError());
-      resetTurnstile();
-    }
+    // Cookie session: the server starts Google OAuth (PKCE verifier in
+    // an HttpOnly cookie) and exchanges the returning code itself.
+    window.location.href = '/api/auth/google';
   };
 
   // C6: the reset-password page existed but nothing in the UI ever linked
@@ -526,12 +534,16 @@ export default function Home() {
       return;
     }
     setResetBusy(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth/reset-password`,
-    });
+    // Cookie session: the server sends the reset email and keeps the
+    // PKCE verifier in an HttpOnly cookie for the confirm step.
+    const resetRes = await fetch('/api/auth/reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    }).catch(() => null);
     setResetBusy(false);
-    if (error) {
-      console.error('Password reset failed:', error.message);
+    if (!resetRes || !resetRes.ok) {
+      console.error('Password reset failed:', resetRes?.status);
       setAuthError(
         lang === 'ar'
           ? 'تعذر إرسال رسالة إعادة تعيين كلمة المرور. حاول لاحقاً.'
@@ -573,7 +585,10 @@ export default function Home() {
   };
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
+    // Cookie session: the server revokes this session and clears the
+    // HttpOnly cookies; local state drops the user either way.
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => null);
+    setUser(null);
   };
 
   useEffect(() => {
@@ -734,7 +749,7 @@ export default function Home() {
         // previous failed upload) so it is not misread as describing
         // the item that has just been saved.
         setNotice(noticeAfterSave(!!data.contentWarning, t.contentWarning));
-        await fetchBookmarks();
+        await fetchLibrary();
         setUrlInput('');
       } else {
         setNotice(data.error || (lang === 'ar' ? 'تأكد من صحة الرابط!' : 'Please enter a valid URL!'));
@@ -966,7 +981,7 @@ export default function Home() {
         // "scanned book" warning is not misread as describing the
         // book that has just been saved.
         setNotice(noticeAfterSave(!!data.contentWarning, t.contentWarning));
-        await fetchBookmarks();
+        await fetchLibrary();
       } else {
         setNotice(data.error || (lang === 'ar' ? 'حدث خطأ أثناء تحليل الكتاب' : 'Failed to analyze book'));
       }
@@ -1156,13 +1171,12 @@ export default function Home() {
 
   const handleDelete = async (id: string) => {
     if (!user) return;
-    // C3: never delete another user's row, even if RLS is misconfigured.
-    const { error } = await supabase
-      .from('bookmarks')
-      .delete()
-      .eq('id', id)
-      .eq('user_id', user.id);
-    if (!error) {
+    // Cookie session: deletion runs on the server, scoped to the
+    // cookie's user — another user's row can never be deleted.
+    const res = await fetch(`/api/library?id=${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }).catch(() => null);
+    if (res && res.ok) {
       setBookmarks(bookmarks.filter((b) => b.id !== id));
     }
   };

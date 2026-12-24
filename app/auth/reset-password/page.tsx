@@ -1,16 +1,45 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase } from '@/lib/supabase';
 import { Lock } from 'lucide-react';
 
+// Cookie session (2026-12-24): the reset email lands here with a PKCE
+// `code` (legacy links: tokens in the URL fragment). The new password
+// is posted to the server, which exchanges the code with the verifier
+// cookie, updates the password and sets the HttpOnly session cookies.
+// Page JavaScript never holds a session token.
 export default function ResetPassword() {
   const router = useRouter();
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const recovery = useRef<{
+    code?: string;
+    access_token?: string;
+    refresh_token?: string;
+  }>({});
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const code = url.searchParams.get('code');
+    if (code) {
+      recovery.current = { code };
+      return;
+    }
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const accessToken = hash.get('access_token');
+    const refreshToken = hash.get('refresh_token');
+    if (accessToken && refreshToken) {
+      recovery.current = {
+        access_token: accessToken,
+        refresh_token: refreshToken,
+      };
+      // Clear the tokens from the address bar right away.
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  }, []);
 
   const handleUpdate = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -20,13 +49,25 @@ export default function ResetPassword() {
       setError('يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.');
       return;
     }
+    if (!recovery.current.code && !recovery.current.access_token) {
+      setError(
+        'رابط إعادة التعيين غير صالح أو منتهي. اطلب رابطاً جديداً من صفحة الدخول.'
+      );
+      return;
+    }
 
     setBusy(true);
-    const { error: updateError } = await supabase.auth.updateUser({ password });
+    const res = await fetch('/api/auth/reset/confirm', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...recovery.current, password }),
+    }).catch(() => null);
     setBusy(false);
 
-    if (updateError) {
-      setError(updateError.message);
+    if (!res || !res.ok) {
+      setError(
+        'تعذر تحديث كلمة المرور. قد يكون الرابط منتهياً — اطلب رابطاً جديداً من صفحة الدخول.'
+      );
       return;
     }
 

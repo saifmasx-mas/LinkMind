@@ -186,7 +186,7 @@ export default function PresentationPage() {
             <Item icon={ShieldCheck} title="التحقق البشري" text="Cloudflare Turnstile يتأكد أن المستخدم إنسان قبل تسجيل الدخول." />
             <Item icon={CheckCircle2} title="بوابة «لا محتوى»" text="لا ملخصات مخترَعة ولا خصم رصيد عند فشل جلب محتوى الرابط." />
             <Item icon={Gauge} title="حدود الاستخدام" text="حد معدل في كل مسار حتى لا يُستنزف الذكاء الاصطناعي." />
-            <Item icon={Lock} title="مصادقة آمنة" text="مصادقة Bearer في كل مسار حساس، ولا ثقة بمدخلات المستخدم في تحديد الهوية." />
+            <Item icon={Lock} title="مصادقة آمنة" text="جلسة Cookie محمية HttpOnly لا تقرأها سكربتات الصفحة، وتحقق خادمي في كل مسار حساس، ولا ثقة بمدخلات المستخدم في تحديد الهوية." />
           </ul>
         </Section>
 

@@ -12,7 +12,7 @@ export const runtime = 'nodejs';
  *
  * The admin (Saif) asked to see new signups inside the site itself
  * instead of opening Supabase. The caller is verified on the server:
- * the Bearer token must belong to the admin email. Everyone else gets
+ * the HttpOnly session cookie must belong to the admin email. Everyone else gets
  * 403 and learns nothing — not even whether the route exists.
  *
  * Only email + registration date are returned, never anything else
