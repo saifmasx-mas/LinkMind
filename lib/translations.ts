@@ -28,7 +28,7 @@ export const translations = {
     visitBtn: 'فتح الرابط',
     loginTitle: 'سجّل الدخول إلى ذاكرتك السحابية',
     emailPlaceholder: 'البريد الإلكتروني',
-    passwordPlaceholder: 'كلمة المرور (6 أحرف على الأقل)',
+    passwordPlaceholder: 'كلمة المرور',
     loginBtn: 'تسجيل الدخول',
     signingIn: 'جاري تسجيل الدخول...',
     signupBtn: 'إنشاء حساب جديد',
@@ -37,7 +37,7 @@ export const translations = {
     forgotPassword: 'نسيت كلمة المرور؟',
     resetPasswordBtn: 'إرسال رابط إعادة تعيين كلمة المرور',
     resetPasswordTitle: 'تعيين كلمة مرور جديدة',
-    newPasswordPlaceholder: 'كلمة المرور الجديدة (6 أحرف على الأقل)',
+    newPasswordPlaceholder: 'كلمة المرور (8 أحرف على الأقل)',
     updatePasswordBtn: 'تحديث كلمة المرور',
     resetEmailSent: 'تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.',
     turnstileRequired: 'أكّد أولاً أنك لست روبوتاً من خلال فحص التحقق أدناه.',
@@ -47,6 +47,9 @@ export const translations = {
     signupSuccessConfirmEmail:
       'تم إنشاء حسابك. تحقق من بريدك الإلكتروني لتأكيد الحساب ثم سجّل الدخول.',
     authFieldsRequired: 'اكتب بريدك الإلكتروني وكلمة المرور أولاً.',
+    passwordTooShort: 'كلمة المرور قصيرة: اكتب 8 أحرف على الأقل.',
+    authRateLimited: 'محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.',
+    authNetworkError: 'تعذّر الاتصال بخدمة تسجيل الدخول. تحقق من اتصالك وحاول مجدداً.',
     emailNotConfirmed:
       'لم تؤكد بريدك بعد — افتح بريدك واضغط رابط التأكيد ثم حاول تسجيل الدخول.',
     googleBtnNote: 'للدخول أو إنشاء حساب جديد',
@@ -145,7 +148,7 @@ export const translations = {
     visitBtn: 'Bağlantıyı Aç',
     loginTitle: 'Bulut Hafızanıza Giriş Yapın',
     emailPlaceholder: 'E-posta adresi',
-    passwordPlaceholder: 'Şifre (en az 6 karakter)',
+    passwordPlaceholder: 'Şifre',
     loginBtn: 'Giriş Yap',
     signingIn: 'Giriş yapılıyor...',
     signupBtn: 'Yeni Hesap Oluştur',
@@ -154,7 +157,7 @@ export const translations = {
     forgotPassword: 'Şifrenizi mi unuttunuz?',
     resetPasswordBtn: 'Şifre sıfırlama bağlantısı gönder',
     resetPasswordTitle: 'Yeni şifre belirleyin',
-    newPasswordPlaceholder: 'Yeni şifre (en az 6 karakter)',
+    newPasswordPlaceholder: 'Şifre (en az 8 karakter)',
     updatePasswordBtn: 'Şifreyi güncelle',
     resetEmailSent: 'Şifre sıfırlama bağlantısı e-posta adresinize gönderildi.',
     turnstileRequired: 'Önce aşağıdaki doğrulama ile robot olmadığınızı onaylayın.',
@@ -164,6 +167,9 @@ export const translations = {
     signupSuccessConfirmEmail:
       'Hesabınız oluşturuldu. Hesabınızı doğrulamak için e-postanızı kontrol edin, ardından giriş yapın.',
     authFieldsRequired: 'Önce e-posta adresinizi ve şifrenizi girin.',
+    passwordTooShort: 'Şifre çok kısa: en az 8 karakter girin.',
+    authRateLimited: 'Çok fazla deneme. Biraz bekleyip tekrar deneyin.',
+    authNetworkError: 'Giriş hizmetine ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.',
     emailNotConfirmed:
       'E-postanızı henüz doğrulamadınız — e-postanızı açıp doğrulama bağlantısına dokunun, ardından tekrar giriş yapın.',
     googleBtnNote: 'Giriş yapmak veya yeni hesap oluşturmak için',
@@ -265,7 +271,7 @@ export const translations = {
     visitBtn: 'Open Link',
     loginTitle: 'Sign in to Your Cloud Memory',
     emailPlaceholder: 'Email address',
-    passwordPlaceholder: 'Password (at least 6 characters)',
+    passwordPlaceholder: 'Password',
     loginBtn: 'Sign In',
     signingIn: 'Signing in...',
     signupBtn: 'Create New Account',
@@ -274,7 +280,7 @@ export const translations = {
     forgotPassword: 'Forgot password?',
     resetPasswordBtn: 'Send password reset link',
     resetPasswordTitle: 'Set a new password',
-    newPasswordPlaceholder: 'New password (at least 6 characters)',
+    newPasswordPlaceholder: 'Password (at least 8 characters)',
     updatePasswordBtn: 'Update password',
     resetEmailSent: 'A password reset link has been sent to your email.',
     turnstileRequired:
@@ -285,6 +291,9 @@ export const translations = {
     signupSuccessConfirmEmail:
       'Your account was created. Check your email to confirm your account, then sign in.',
     authFieldsRequired: 'Enter your email and password first.',
+    passwordTooShort: 'Password is too short: enter at least 8 characters.',
+    authRateLimited: 'Too many attempts. Wait a little and try again.',
+    authNetworkError: 'Could not reach the sign-in service. Check your connection and try again.',
     emailNotConfirmed:
       'You have not confirmed your email yet — open your email, tap the confirmation link, then try signing in again.',
     googleBtnNote: 'To sign in or create a new account',

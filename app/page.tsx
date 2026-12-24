@@ -446,35 +446,46 @@ export default function Home() {
   // Turnstile token, did nothing visible, so users thought the button
   // was dead. The signup logic (incl. its success message and admin
   // notify) now lives in app/signup/page.tsx.
-  const handleLogin = async () => {
+  const handleLogin = async (event?: React.FormEvent) => {
+    event?.preventDefault();
+    if (authBusy) return;
     setAuthError('');
-    // كان النقر بحقول فارغة يعود بصمت دون أي رسالة، فيظن المستخدم
-    // أن الزر معطّل — أظهر رسالة واضحة بدل ذلك.
-    if (!email || !password) {
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !password) {
       setAuthError(t.authFieldsRequired);
       return;
     }
-
-    // Cloudflare Turnstile: no auth call before the human check passes.
-    if (!(await verifyTurnstile())) return;
-
-    // التصميم (2026-11-24): نص واضح أثناء تسجيل الدخول بدل دوّارة صامتة.
+    // Show the busy state BEFORE the human check: verifying first with
+    // no visible change made the button look dead (silent failure).
     setAuthBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-
-    setAuthBusy(false);
-    if (error) {
-      console.error('Auth failed:', error.message);
-      // «البريد غير مؤكد» حالة قابلة للتصرف (افتح بريدك وأكّد)،
-      // فتستحق رسالة خاصة بدل رسالة الخطأ العامة.
-      setAuthError(
-        error.message.includes('Email not confirmed')
-          ? t.emailNotConfirmed
-          : genericAuthError()
-      );
-      // The token was already spent on the server check, so it cannot be
-      // reused for the next attempt.
+    try {
+      if (!(await verifyTurnstile())) return;
+      // A hung auth request must end in a clear message, not silence.
+      const { error } = await Promise.race([
+        supabase.auth.signInWithPassword({ email: cleanEmail, password }),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('auth-timeout')), 15000)
+        ),
+      ]);
+      if (error) {
+        console.error('Auth failed:', error.message);
+        const msg = error.message.toLowerCase();
+        setAuthError(
+          msg.includes('email not confirmed')
+            ? t.emailNotConfirmed
+            : msg.includes('rate limit') || msg.includes('too many')
+              ? t.authRateLimited
+              : msg.includes('fetch') || msg.includes('network')
+                ? t.authNetworkError
+                : genericAuthError()
+        );
+        resetTurnstile();
+      }
+    } catch {
+      setAuthError(t.authNetworkError);
       resetTurnstile();
+    } finally {
+      setAuthBusy(false);
     }
   };
 
@@ -1289,12 +1300,12 @@ export default function Home() {
               )}
 
               {authError && (
-                <div className="mb-4 p-3 rounded-xl bg-fuchsia-500/15 border border-fuchsia-500/40 text-xs text-fuchsia-200 text-center">
+                <div role="alert" className="mb-4 p-3 rounded-xl bg-fuchsia-500/15 border border-fuchsia-500/40 text-xs text-fuchsia-200 text-center">
                   {authError}
                 </div>
               )}
 
-              <div className="space-y-4">
+              <form className="space-y-4" onSubmit={handleLogin}>
                 <label htmlFor="login-email" className="sr-only">
                   {t.emailPlaceholder}
                 </label>
@@ -1355,7 +1366,7 @@ export default function Home() {
 
                 <div className="flex flex-col gap-2.5 pt-2">
                   <button
-                    onClick={handleLogin}
+                    type="submit"
                     disabled={authBusy}
                     className="w-full bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-yellow-400 text-[#180a2e] font-extrabold py-3 rounded-xl transition cursor-pointer shadow-[0_0_20px_rgba(251,191,36,0.35)] disabled:opacity-60"
                   >
@@ -1416,7 +1427,7 @@ export default function Home() {
                     {lang === 'ar' ? 'شروط الاستخدام' : lang === 'tr' ? 'kullanım şartlarını kabul etmiş olursunuz' : 'Terms of Use'}
                   </a>
                 </p>
-              </div>
+              </form>
             </div>
             {/* SEO (2026-12-09): قسم تعريفي عام صغير تحت بطاقة الدخول،
                 يشرح الخدمة بكلمات بسيطة حتى يجد غوغل نصاً مفهرساً على
