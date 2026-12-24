@@ -17,7 +17,7 @@ const root = process.cwd();
 const outDir = mkdtempSync(join(tmpdir(), 'linkmind-security-test-'));
 try {
   execSync(
-    `./node_modules/.bin/tsc lib/request-guard.ts lib/file-validation.ts lib/env-check.ts lib/csp.ts lib/security-log.ts lib/book-upload.ts --outDir ${outDir} --module commonjs --target es2020 --moduleResolution node --esModuleInterop --skipLibCheck --declaration false`,
+    `./node_modules/.bin/tsc lib/request-guard.ts lib/file-validation.ts lib/env-check.ts lib/csp.ts lib/security-log.ts lib/book-upload.ts lib/session-cookie.ts --outDir ${outDir} --module commonjs --target es2020 --moduleResolution node --esModuleInterop --skipLibCheck --declaration false`,
     { stdio: 'pipe', cwd: root }
   );
 } catch (error) {
@@ -35,6 +35,7 @@ const files = await import(join(outDir, 'file-validation.js'));
 const env = await import(join(outDir, 'env-check.js'));
 const csp = await import(join(outDir, 'csp.js'));
 const seclog = await import(join(outDir, 'security-log.js'));
+const session = await import(join(outDir, 'session-cookie.js'));
 
 let failures = 0;
 function check(name, ok, detail = '') {
@@ -126,6 +127,58 @@ check('log: structured json with event+route', parsed.type === 'security_event' 
 check('log: email-like detail dropped', !line.includes('user@example.com') && !('detail' in parsed));
 check('log: query string stripped', !line.includes('secret'));
 
+// 6b) HttpOnly cookie session (2026-12-24): chunking, flags, expiry.
+const fakeJwt = (exp) =>
+  'eyJhbGciOiJIUzI1NiJ9.' +
+  Buffer.from(JSON.stringify({ exp })).toString('base64url') +
+  '.sig';
+const sessionHeaders = session.sessionCookieHeaders(
+  { access_token: fakeJwt(2000000000), refresh_token: 'refresh-abc', expires_in: 3600 },
+  true
+);
+check('cookie: session cookies are HttpOnly+Secure+SameSite=Lax',
+  sessionHeaders.every((h) => h.includes('HttpOnly') && h.includes('Secure') && h.includes('SameSite=Lax') && h.includes('Path=/')));
+check('cookie: access cookie max-age follows expires_in',
+  sessionHeaders.some((h) => h.startsWith('lm-access=') && h.includes('Max-Age=3600')));
+const roundTrip = session.readSessionTokens(
+  session.parseCookieHeader(
+    sessionHeaders.map((h) => h.split(';')[0]).join('; ')
+  )
+);
+check('cookie: tokens round-trip through the header',
+  roundTrip.accessToken === fakeJwt(2000000000) && roundTrip.refreshToken === 'refresh-abc');
+const longToken = 'a'.repeat(7000);
+const longHeaders = session.sessionCookieHeaders(
+  { access_token: longToken, refresh_token: 'r', expires_in: 3600 },
+  true
+);
+check('cookie: long token is chunked under 4KB per cookie',
+  longHeaders.length >= 4 && longHeaders.every((h) => h.length < 4096));
+const longRoundTrip = session.readSessionTokens(
+  session.parseCookieHeader(longHeaders.map((h) => h.split(';')[0]).join('; '))
+);
+check('cookie: chunked token reassembles exactly', longRoundTrip.accessToken === longToken);
+const shrinkHeaders = session.sessionCookieHeaders(
+  { access_token: 'short', refresh_token: 'r', expires_in: 3600 },
+  true,
+  new Set(['lm-access', 'lm-access.1', 'lm-access.2', 'lm-refresh'])
+);
+check('cookie: stale chunks cleared when token shrinks',
+  shrinkHeaders.some((h) => h.startsWith('lm-access.1=;') && h.includes('Max-Age=0')) &&
+  shrinkHeaders.some((h) => h.startsWith('lm-access.2=;') && h.includes('Max-Age=0')));
+const clearHeaders = session.clearSessionCookieHeaders(
+  new Set(['lm-access', 'lm-access.1', 'lm-refresh']),
+  true
+);
+check('cookie: logout clears every session cookie chunk',
+  clearHeaders.length === 3 && clearHeaders.every((h) => h.includes('Max-Age=0') && h.includes('HttpOnly')));
+check('cookie: jwt expiry decoded', session.jwtExpiresAt(fakeJwt(1234567890)) === 1234567890);
+check('cookie: malformed jwt has no expiry', session.jwtExpiresAt('not-a-jwt') === null);
+check('cookie: secure on https, relaxed only on localhost',
+  session.isSecureRequest(new Headers({ 'x-forwarded-proto': 'https', host: 'www.mylinkmind.com' })) === true &&
+  session.isSecureRequest(new Headers({ host: 'localhost:3000' })) === false &&
+  session.isSecureRequest(new Headers({ host: 'www.mylinkmind.com' })) === true);
+
 // 7) Static checks on the shipped code.
 function read(path) {
   return readFileSync(join(root, path), 'utf8');
@@ -146,6 +199,11 @@ check('static: middleware sets CSP + origin guard', (() => { const m = read('mid
 check('static: next.config has no second CSP', !read('next.config.ts').includes("key: 'Content-Security-Policy'"));
 check('static: analyze validates book before profile load', (() => { const a = read('app/api/analyze/route.ts'); return a.indexOf('validateBookPayload') < a.indexOf("from('user_profiles')"); })());
 check('static: instrumentation fails on missing core env', read('instrumentation.ts').includes('missingRequired'));
+check('static: no browser supabase client/session', !read('lib/supabase.ts').includes('createClient') && ![...walk('app'), ...walk('components')].filter((path) => /\.(ts|tsx)$/.test(path)).map(read).join('\n').includes('persistSession'));
+check('static: auth routes set HttpOnly cookies server-side', (() => { const l = read('app/api/auth/login/route.ts'); return l.includes('sessionCookieSpecs') && l.includes('signInWithPassword'); })());
+check('static: api auth reads cookie, never Bearer header', (() => { const a = read('lib/auth.ts'); return a.includes('readSessionTokens') && !a.includes("headers.get('authorization')"); })());
+check('static: middleware refreshes cookie session', read('middleware.ts').includes('refreshSessionTokens'));
+check('static: page reads identity from /api/auth/session', read('app/page.tsx').includes('/api/auth/session'));
 
 const pkg = JSON.parse(read('package.json'));
 const allDeps = { ...pkg.dependencies, ...pkg.devDependencies };

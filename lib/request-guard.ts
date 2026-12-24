@@ -1,8 +1,8 @@
 // Explicit Origin / Sec-Fetch-Site check for state-changing API calls
 // (2026-12-24 security re-audit, items 8 + 10).
 //
-// The API authenticates with a Bearer token (not a cookie), so classic
-// CSRF is already hard. This is defence in depth: a browser POST whose
+// The API authenticates with the HttpOnly session cookie
+// (2026-12-24), so this Origin check is the CSRF defence: a browser POST whose
 // Origin is a different site is refused outright, and CORS answers only
 // ever echo an allowlisted origin — never '*' (Vercel was adding
 // `Access-Control-Allow-Origin: *` to the static pages).

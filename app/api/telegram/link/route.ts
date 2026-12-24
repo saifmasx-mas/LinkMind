@@ -1,27 +1,16 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { getAuthenticatedUserId } from '@/lib/auth';
 import { createSupabaseAdminClient } from '@/lib/supabase-admin';
 
 export const runtime = 'nodejs';
 
 export async function POST(request: Request) {
-  const authorization = request.headers.get('authorization');
-  const accessToken = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
-  if (!accessToken) {
+  // HttpOnly cookie session (2026-12-24): identity comes from the
+  // server-set cookie, verified with Supabase in lib/auth.ts.
+  const userId = await getAuthenticatedUserId(request);
+  if (!userId) {
     return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
-  }
-
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
-  if (!supabaseUrl || !anonKey) {
-    return NextResponse.json({ error: 'Supabase is not configured' }, { status: 503 });
-  }
-
-  const authClient = createClient(supabaseUrl, anonKey);
-  const { data, error: authError } = await authClient.auth.getUser(accessToken);
-  if (authError || !data.user) {
-    return NextResponse.json({ error: 'Invalid session' }, { status: 401 });
   }
 
   const botUsername = process.env.TELEGRAM_BOT_USERNAME?.trim();
@@ -36,7 +25,7 @@ export async function POST(request: Request) {
     const admin = createSupabaseAdminClient();
     const { error: insertError } = await admin.from('telegram_link_tokens').insert({
       token_hash: tokenHash,
-      user_id: data.user.id,
+      user_id: userId,
       expires_at: expiresAt,
     });
 
