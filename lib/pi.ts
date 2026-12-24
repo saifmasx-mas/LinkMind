@@ -110,13 +110,17 @@ export function isPiAvailable(): boolean {
   return typeof window !== 'undefined' && !!window.Pi;
 }
 
+let piInitialized = false;
+
 export function initPi(): boolean {
   if (!isPiAvailable()) return false;
+  if (piInitialized) return true;
   try {
     window.Pi!.init({
       version: '2.0',
       sandbox: PI_NETWORK === 'testnet',
     });
+    piInitialized = true;
     return true;
   } catch {
     return false;
@@ -158,16 +162,16 @@ async function authenticateWithScopes(
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error('PI_AUTH_TIMEOUT')), 20000);
+      timer = setTimeout(() => reject(new Error('PI_AUTH_TIMEOUT')), 45000);
     });
     const auth = await Promise.race([
-      window.Pi!.authenticate(scopes, async (payment: PiPaymentDTO) => {
+      window.Pi!.authenticate(scopes, (payment: PiPaymentDTO) => {
         // (2026-12-08، إصلاح الدفعة العالقة): دفعة سابقة غير مكتملة
         // — مثل دفعة 2026-12-08 الساعة 01:24 التي علقت لأن مسار
         // /api/pi/approve كان يرجع 503 قبل انتشار PI_API_KEY —
         // كانت تُتجاهل هنا بدالة فارغة، فبقيت عالقة ورفض Pi كل
         // مصادقة ودفعة بعدها. الآن تُرسل للخادم ليحلّها فوراً.
-        await resolveIncompletePayment(payment);
+        void resolveIncompletePayment(payment);
       }),
       timeout,
     ]);
