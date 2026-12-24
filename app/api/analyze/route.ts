@@ -24,6 +24,8 @@ import { appendBookChapters } from '@/lib/book-reader';
 import { getAuthenticatedUserId } from '@/lib/auth';
 import { deductCredit } from '@/lib/credits';
 import { checkRateLimit, pruneRateLimitBuckets } from '@/lib/rate-limit';
+import { validateBookPayload } from '@/lib/file-validation';
+import { recordSecurityEvent } from '@/lib/security-alert';
 
 // رفع المهلة القصوى للسيرفر في Vercel لتجنب خطأ 504 Timeout
 export const maxDuration = 60;
@@ -72,6 +74,11 @@ export async function POST(req: Request) {
     // who they are with their Supabase session token.
     const userId = await getAuthenticatedUserId(req);
     if (!userId) {
+      await recordSecurityEvent({
+        event: 'auth_failed',
+        route: '/api/analyze',
+        severity: 'warn',
+      });
       return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     }
 
@@ -81,6 +88,11 @@ export async function POST(req: Request) {
     pruneRateLimitBuckets();
     const analyzeLimit = checkRateLimit(`analyze:${userId}`, 10, 60_000);
     if (!analyzeLimit.allowed) {
+      await recordSecurityEvent({
+        event: 'rate_limited',
+        route: '/api/analyze',
+        severity: 'warn',
+      });
       return NextResponse.json(
         { error: 'Too many requests' },
         {
@@ -100,12 +112,42 @@ export async function POST(req: Request) {
       bookBase64,
       bookMimeType,
       bookType,
+      bookFileName,
     } = body;
 
     if (!url && !bookText && !bookBase64) {
       return NextResponse.json(
         { error: 'URL or book content is required' },
         { status: 400 }
+      );
+    }
+
+    // STRICT FILE TYPE (2026-12-24 re-audit, item 3): reject .doc and
+    // any mismatched/binary book payload BEFORE the profile is loaded
+    // or a credit is touched, so a bad file can never cost anything.
+    const bookRejection = validateBookPayload({
+      bookFileName,
+      bookType,
+      bookMimeType,
+      bookText,
+      bookBase64,
+    });
+    if (bookRejection) {
+      await recordSecurityEvent({
+        event: 'upload_rejected',
+        route: '/api/analyze',
+        severity: 'warn',
+        detail: bookRejection,
+      });
+      return NextResponse.json(
+        {
+          error:
+            bookRejection === 'legacy_doc'
+              ? 'Legacy Word files (.doc) are not supported. Save the file as .docx or PDF and upload it again. No credit was deducted.'
+              : 'Unsupported or damaged book file. Supported: PDF, Word (.docx) and text (.txt / .md). No credit was deducted.',
+          code: 'UNSUPPORTED_FILE',
+        },
+        { status: 415 }
       );
     }
 

@@ -17,6 +17,7 @@ import { generateContentWithFallback } from '@/lib/gemini';
 import { deductCredit } from '@/lib/credits';
 import { checkRateLimit, pruneRateLimitBuckets } from '@/lib/rate-limit';
 import { sendTelegramMessage } from '@/lib/telegram-send';
+import { recordSecurityEvent } from '@/lib/security-alert';
 import {
   ADMIN_EMAIL,
   findAuthUserByEmail,
@@ -156,6 +157,11 @@ export async function POST(request: Request) {
     receivedBytes.length !== expectedBytes.length ||
     !timingSafeEqual(receivedBytes, expectedBytes)
   ) {
+    await recordSecurityEvent({
+      event: 'webhook_bad_secret',
+      route: '/api/telegram',
+      severity: 'high',
+    });
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

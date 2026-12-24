@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
 import { Tajawal } from 'next/font/google';
 import Script from 'next/script';
 import './globals.css';
@@ -36,11 +37,16 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // CSP nonce (2026-12-24): middleware mints a per-request nonce;
+  // reading headers() renders per request so the nonce in the HTML
+  // matches the CSP header, and the Pi SDK script below carries it.
+  // This is what lets script-src drop 'unsafe-inline'.
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
   // التصميم (2026-11-24): الاتجاه واللغة الافتراضيان عربيان؛ يحدّثهما
   // app/page.tsx من جهة العميل عند تبديل اللغة.
   // ملاحظة: صنف الخط يوضع على <html> لا على <body>، لأن متغير
@@ -52,7 +58,7 @@ export default function RootLayout({
         {/* PI NETWORK (2026-12-06 — نسخة Pi Next): سكربت Pi SDK +
             علامة مائية π مغبّشة + شارة Pi ثابتة عبر كل الصفحات.
             الشعار والألوان الأصلية كما هي تماماً. */}
-        <Script src="https://sdk.minepi.com/pi-sdk.js" strategy="afterInteractive" />
+        <Script src="https://sdk.minepi.com/pi-sdk.js" strategy="afterInteractive" nonce={nonce} />
         <div className="pi-watermark" aria-hidden="true">
           π
         </div>

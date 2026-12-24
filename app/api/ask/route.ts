@@ -6,6 +6,7 @@ import { createSupabaseAdminClient } from '@/lib/supabase-admin';
 import { deductCredit } from '@/lib/credits';
 import { checkRateLimit, pruneRateLimitBuckets } from '@/lib/rate-limit';
 import { stripBookChapters } from '@/lib/book-reader';
+import { recordSecurityEvent } from '@/lib/security-alert';
 
 export const maxDuration = 60;
 
@@ -15,6 +16,11 @@ export async function POST(req: Request) {
     // anonymously. The caller proves who they are with their session token.
     const userId = await getAuthenticatedUserId(req);
     if (!userId) {
+      await recordSecurityEvent({
+        event: 'auth_failed',
+        route: '/api/ask',
+        severity: 'warn',
+      });
       return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     }
 

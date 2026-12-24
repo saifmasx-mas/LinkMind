@@ -3,10 +3,10 @@ import type { NextConfig } from 'next';
 // SECURITY (2026-11-24 audit): the app shipped with no security headers at
 // all. These are basic, safe defaults:
 // - nosniff stops the browser guessing a wrong content type.
-// - A limited CSP: scripts/styles need 'unsafe-inline' because Next.js
-//   emits inline scripts and the app uses inline styles; external images
-//   (YouTube thumbnails, og:image) and Supabase/Telegram connections are
-//   allowed explicitly. Tighten this further once no inline code remains.
+// - The Content-Security-Policy itself is set per request by
+//   middleware.ts (lib/csp.ts, pi variant) with a fresh nonce, so
+//   script-src no longer needs 'unsafe-inline'. It is deliberately not
+//   duplicated here: two CSP headers would both apply.
 // - Cloudflare Turnstile (2026-11-25): the "are you a robot" widget loads
 //   its script, iframe and verification requests from
 //   https://challenges.cloudflare.com, so that origin is allowed in
@@ -34,21 +34,6 @@ const nextConfig: NextConfig = {
           {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=()',
-          },
-          {
-            key: 'Content-Security-Policy',
-            value: [
-              "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://sdk.minepi.com",
-              "style-src 'self' 'unsafe-inline'",
-              "img-src 'self' data: https:",
-              "font-src 'self' data:",
-              "connect-src 'self' https://*.supabase.co https://api.telegram.org https://www.youtube.com https://challenges.cloudflare.com https://api.minepi.com https://*.minepi.com",
-              "frame-src https://challenges.cloudflare.com",
-              "frame-ancestors 'self' https://*.pinet.com https://*.minepi.com",
-              "base-uri 'self'",
-              "form-action 'self'",
-            ].join('; '),
           },
         ],
       },

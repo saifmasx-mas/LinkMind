@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { recordSecurityEvent } from '@/lib/security-alert';
 import { PI_PLANS, type PiPlanId } from '@/lib/pi';
 import { createSupabaseAdminClient } from '@/lib/supabase-admin';
 import { getAuthenticatedUserId } from '@/lib/auth';
@@ -96,6 +97,11 @@ export async function POST(req: Request) {
       user_uid?: string;
     };
     if (payment.user_uid !== me.uid) {
+      await recordSecurityEvent({
+        event: 'pi_owner_mismatch',
+        route: '/api/pi/complete',
+        severity: 'high',
+      });
       // الدفعة ليست لهذا المستخدم: لا إكمال ولا منح.
       return NextResponse.json(
         { error: 'Payment does not belong to this Pi account' },
@@ -106,12 +112,22 @@ export async function POST(req: Request) {
       typeof payment.amount === 'number' &&
       payment.amount !== expected.pi
     ) {
+      await recordSecurityEvent({
+        event: 'pi_amount_mismatch',
+        route: '/api/pi/complete',
+        severity: 'high',
+      });
       return NextResponse.json(
         { error: 'Amount mismatch' },
         { status: 400 }
       );
     }
     if (payment.metadata?.plan && payment.metadata.plan !== planId) {
+      await recordSecurityEvent({
+        event: 'pi_plan_mismatch',
+        route: '/api/pi/complete',
+        severity: 'high',
+      });
       return NextResponse.json({ error: 'Plan mismatch' }, { status: 400 });
     }
 

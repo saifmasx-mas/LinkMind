@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { recordSecurityEvent } from '@/lib/security-alert';
 import { PI_PLANS, type PiPlanId } from '@/lib/pi';
 
 // PI NETWORK (2026-12-06 — نسخة Pi Next): موافقة الخادم على دفعة Pi.
@@ -49,12 +50,22 @@ export async function POST(req: Request) {
       typeof payment.amount === 'number' &&
       payment.amount !== expected.pi
     ) {
+      await recordSecurityEvent({
+        event: 'pi_amount_mismatch',
+        route: '/api/pi/approve',
+        severity: 'high',
+      });
       return NextResponse.json(
         { error: 'Amount mismatch' },
         { status: 400 }
       );
     }
     if (payment.metadata?.plan && payment.metadata.plan !== planId) {
+      await recordSecurityEvent({
+        event: 'pi_plan_mismatch',
+        route: '/api/pi/approve',
+        severity: 'high',
+      });
       return NextResponse.json({ error: 'Plan mismatch' }, { status: 400 });
     }
 

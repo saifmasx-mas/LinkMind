@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { recordSecurityEvent } from '@/lib/security-alert';
 
 // PI NETWORK (2026-12-06 — نسخة Pi Next): ربط هوية Pi بحساب Supabase.
 // يتحقق من الـ accessToken عبر GET /v2/me (لا يثق بما يرسله المتصفح
@@ -38,6 +39,11 @@ export async function POST(req: Request) {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
     if (!meRes.ok) {
+      await recordSecurityEvent({
+        event: 'pi_token_invalid',
+        route: '/api/pi/link',
+        severity: 'warn',
+      });
       return NextResponse.json(
         { error: 'Invalid Pi token' },
         { status: 401 }

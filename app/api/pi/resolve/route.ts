@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { recordSecurityEvent } from '@/lib/security-alert';
 import { PI_PLANS, PI_LEGACY_STUDENT_PI, type PiPlanId } from '@/lib/pi';
 
 // PI NETWORK (2026-12-08 — نسخة Pi Next): حل دفعة Pi غير مكتملة
@@ -92,6 +93,11 @@ export async function POST(req: Request) {
       // (ومنها المبلغ القديم) قبل الإكمال ومنح الرصيد.
       const planId = planFromAmount(current.amount, current.metadata?.plan);
       if (!planId) {
+        await recordSecurityEvent({
+          event: 'pi_amount_mismatch',
+          route: '/api/pi/resolve',
+          severity: 'high',
+        });
         return NextResponse.json(
           { error: 'Amount mismatch' },
           { status: 400 }
