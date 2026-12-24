@@ -3,6 +3,7 @@ import { getAuthenticatedUserId } from '@/lib/auth';
 import { createSupabaseAdminClient } from '@/lib/supabase-admin';
 import { checkRateLimit, pruneRateLimitBuckets } from '@/lib/rate-limit';
 import { ADMIN_EMAIL, isAdminEmail, RECENT_SIGNUPS_LIMIT } from '@/lib/admin';
+import { recordSecurityEvent } from '@/lib/security-alert';
 
 export const runtime = 'nodejs';
 
@@ -42,6 +43,11 @@ export async function GET(request: Request) {
   // Verify the caller really is the admin, by email, on the server.
   const { data: caller, error: callerError } = await admin.auth.admin.getUserById(userId);
   if (callerError || !caller?.user || !isAdminEmail(caller.user.email)) {
+    await recordSecurityEvent({
+      event: 'admin_forbidden',
+      route: '/api/admin/signups',
+      severity: 'high',
+    });
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 

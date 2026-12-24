@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
 import { Tajawal } from 'next/font/google';
 import './globals.css';
 
@@ -73,11 +74,18 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // CSP nonce (2026-12-24): middleware mints a per-request nonce and
+  // Next stamps it on its inline scripts. Reading headers() here makes
+  // pages render per request so the nonce in the HTML always matches
+  // the Content-Security-Policy header of the same response — a
+  // prerendered page would carry a stale nonce and its scripts would
+  // be blocked. This is what lets script-src drop 'unsafe-inline'.
+  await headers();
   // التصميم (2026-11-24): الاتجاه واللغة الافتراضيان عربيان؛ يحدّثهما
   // app/page.tsx من جهة العميل عند تبديل اللغة.
   // ملاحظة: صنف الخط يوضع على <html> لا على <body>، لأن متغير

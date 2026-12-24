@@ -6,27 +6,28 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test:security": "node scripts/security-tests.mjs"
   },
   "dependencies": {
-    "@google/genai": "^3.6.1",
-    "@supabase/supabase-js": "^2.45.0",
-    "cheerio": "^1.0.0",
-    "lucide-react": "^1.75.0",
-    "mammoth": "^1.13.0",
-    "next": "15.5.7",
-    "pdfjs-dist": "^6.5.438",
-    "react": "19.0.0",
-    "react-dom": "19.0.0",
-    "youtube-transcript": "^1.3.1"
+    "@google/genai": "3.12.0",
+    "@supabase/supabase-js": "2.121.0",
+    "cheerio": "1.2.0",
+    "lucide-react": "1.96.0",
+    "mammoth": "1.13.1",
+    "next": "15.5.31",
+    "pdfjs-dist": "6.5.438",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "youtube-transcript": "1.3.1"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.0.0",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "postcss": "^8",
-    "tailwindcss": "^4.0.0",
-    "typescript": "^5"
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "20.19.43",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "postcss": "8.5.35",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3"
   }
 }

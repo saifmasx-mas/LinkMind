@@ -4,10 +4,11 @@ import type { NextConfig } from 'next';
 // all. These are basic, safe defaults:
 // - frame-ancestors 'none' (+ X-Frame-Options DENY) stops clickjacking.
 // - nosniff stops the browser guessing a wrong content type.
-// - A limited CSP: scripts/styles need 'unsafe-inline' because Next.js
-//   emits inline scripts and the app uses inline styles; external images
-//   (YouTube thumbnails, og:image) and Supabase/Telegram connections are
-//   allowed explicitly. Tighten this further once no inline code remains.
+// - The Content-Security-Policy itself is set per request by
+//   middleware.ts (lib/csp.ts) with a fresh nonce, so script-src no
+//   longer needs 'unsafe-inline'. It is deliberately not duplicated
+//   here: two CSP headers would both apply and the static one would
+//   block the nonce scripts.
 // - Cloudflare Turnstile (2026-11-25): the "are you a robot" widget loads
 //   its script, iframe and verification requests from
 //   https://challenges.cloudflare.com, so that origin is allowed in
@@ -26,21 +27,6 @@ const nextConfig: NextConfig = {
           {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=()',
-          },
-          {
-            key: 'Content-Security-Policy',
-            value: [
-              "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
-              "style-src 'self' 'unsafe-inline'",
-              "img-src 'self' data: https:",
-              "font-src 'self' data:",
-              "connect-src 'self' https://*.supabase.co https://api.telegram.org https://www.youtube.com https://challenges.cloudflare.com",
-              "frame-src https://challenges.cloudflare.com",
-              "frame-ancestors 'none'",
-              "base-uri 'self'",
-              "form-action 'self'",
-            ].join('; '),
           },
         ],
       },

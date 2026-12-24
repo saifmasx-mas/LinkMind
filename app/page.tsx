@@ -8,6 +8,7 @@ import { parseHttpUrl } from '@/lib/link-check';
 import { isBetaContent } from '@/lib/beta-content';
 import { unwrapRedirectUrl } from '@/lib/redirect-unwrap';
 import { decidePdfBookPath, noticeAfterSave } from '@/lib/book-upload';
+import { classifyUpload, magicMatchesKind } from '@/lib/file-validation';
 import {
   buildBookPrintHtml,
   buildWordToPdfHtml,
@@ -771,6 +772,42 @@ export default function Home() {
       return;
     }
 
+    // STRICT FILE TYPE (2026-12-24 re-audit, item 3): extension
+    // allowlist + magic bytes BEFORE the file is read or anything is
+    // sent. A legacy .doc used to fall into the text branch, arrive
+    // garbled and could cost a credit; now it is refused here with a
+    // clear message, and the server re-checks before any credit move.
+    const classified = classifyUpload(file.name, file.size);
+    if (!classified.ok) {
+      setNotice(
+        classified.reason === 'legacy_doc'
+          ? lang === 'ar'
+            ? 'ملفات Word القديمة (.doc) غير مدعومة. حوّل الملف إلى .docx أو PDF ثم ارفعه من جديد. لم يُخصم أي رصيد.'
+            : lang === 'tr'
+            ? 'Eski Word dosyaları (.doc) desteklenmiyor. Dosyayı .docx veya PDF olarak kaydedip tekrar yükleyin. Kredi düşülmedi.'
+            : 'Legacy Word files (.doc) are not supported. Save the file as .docx or PDF and upload it again. No credit was deducted.'
+          : classified.reason === 'too_large'
+          ? lang === 'ar'
+            ? 'الملف كبير جداً (الحد الأقصى 25MB). لم يُخصم أي رصيد.'
+            : 'The file is too large (max 25MB). No credit was deducted.'
+          : lang === 'ar'
+          ? 'نوع الملف غير مدعوم. الأنواع المدعومة: PDF وWord (.docx) ونص (.txt / .md). لم يُخصم أي رصيد.'
+          : 'Unsupported file type. Supported: PDF, Word (.docx) and text (.txt / .md). No credit was deducted.'
+      );
+      e.target.value = '';
+      return;
+    }
+    const headBytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+    if (!magicMatchesKind(classified.kind, headBytes)) {
+      setNotice(
+        lang === 'ar'
+          ? 'محتوى الملف لا يطابق نوعه (قد يكون ملفاً قديماً أو تالفاً). جرّب حفظه من جديد بصيغة .docx أو PDF. لم يُخصم أي رصيد.'
+          : 'The file content does not match its type (it may be a legacy or damaged file). Save it again as .docx or PDF. No credit was deducted.'
+      );
+      e.target.value = '';
+      return;
+    }
+
     setLoading(true);
     try {
       const lower = file.name.toLowerCase();
@@ -778,6 +815,7 @@ export default function Home() {
       let payload: any = {
         lang,
         bookTitle: cleanTitle,
+        bookFileName: file.name,
       };
 
       if (lower.endsWith('.pdf')) {
@@ -870,6 +908,7 @@ export default function Home() {
         payload.bookTextLength = payload.bookText.length;
         payload.bookType = 'word';
       } else {
+        // Only .txt/.md reach this branch (classifyUpload above).
         const text = (await file.text())
           .replace(/[^\S\n]+/g, ' ')
           .replace(/\n{3,}/g, '\n\n')

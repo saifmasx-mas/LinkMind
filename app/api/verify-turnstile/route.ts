@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { checkRateLimit, pruneRateLimitBuckets } from '@/lib/rate-limit';
+import { recordSecurityEvent } from '@/lib/security-alert';
 
 // Cloudflare Turnstile (2026-11-24): the login page proves the visitor is
 // human with a Turnstile token; this route is the only place that checks
@@ -63,6 +64,11 @@ export async function POST(req: Request) {
       'error-codes'?: string[];
     };
     if (!result.success) {
+      await recordSecurityEvent({
+        event: 'turnstile_failed',
+        route: '/api/verify-turnstile',
+        severity: 'warn',
+      });
       // Cloudflare's error codes stay in the server log only; the client
       // gets a generic "no" so nothing about the check leaks.
       console.warn(
