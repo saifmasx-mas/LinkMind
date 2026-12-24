@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server';
 import { PI_PLANS, PI_LEGACY_STUDENT_PI, type PiPlanId } from '@/lib/pi';
-import { createSupabaseAdminClient } from '@/lib/supabase-admin';
 
 // PI NETWORK (2026-12-08 — نسخة Pi Next): حل دفعة Pi غير مكتملة
 // وجدها الـ SDK عند المصادقة أو عند بدء دفعة جديدة
 // (onIncompletePaymentFound). يقرأ الحالة الحقيقية للدفعة من
 // Platform API أولاً، ثم:
 //  - إن كانت لها معاملة بلوكتشين (txid) ولم تُكمل من قبل: يكملها
-//    عبر POST /payments/{id}/complete، ويمنح الرصيد/الباقة إن توفر
-//    userId (وإلا تُسجَّل للمراجعة اليدوية، كما في /api/pi/complete)؛
+//    عبر POST /payments/{id}/complete فقط، بلا منح رصيد (2026-12-24:
+//    المنح يمر حصراً عبر /api/pi/complete بالهوية المزدوجة، أو يدوياً
+//    من سيف)؛
 //  - إن لم تُرسل معاملة بعد (الحالة الأرجح لدفعة 2026-12-08 الساعة
 //    01:24، إذ فشلت الموافقة 503 قبل أن تظهر شاشة المحفظة): يلغيها
 //    عبر POST /payments/{id}/cancel فلا تعود تحجب الدخول والدفع.
@@ -47,9 +47,8 @@ export async function POST(req: Request) {
         { status: 503 }
       );
     }
-    const { payment, userId } = (await req.json().catch(() => ({}))) as {
+    const { payment } = (await req.json().catch(() => ({}))) as {
       payment?: { identifier?: unknown };
-      userId?: unknown;
     };
     const paymentId = payment?.identifier;
     if (!paymentId || typeof paymentId !== 'string') {
@@ -98,7 +97,6 @@ export async function POST(req: Request) {
           { status: 400 }
         );
       }
-      const expected = PI_PLANS[planId];
       const completeRes = await fetch(
         `${PI_API_BASE}/payments/${paymentId}/complete`,
         {
@@ -117,49 +115,22 @@ export async function POST(req: Request) {
           { status: 502 }
         );
       }
-      if (!userId || typeof userId !== 'string') {
-        // الدفعة اكتملت على Pi لكن لا يوجد مستخدم لربط الرصيد به:
-        // تُسجَّل للمراجعة اليدوية بدل خسارة الدفع.
-        console.warn(
-          'Pi incomplete payment completed without userId:',
-          paymentId,
-          'amount:',
-          current.amount,
-          'pi user_uid:',
-          current.user_uid
-        );
-        return NextResponse.json({
-          ok: true,
-          action: 'completed',
-          credited: false,
-          note: 'Payment completed; no user to credit yet.',
-        });
-      }
-      const admin = createSupabaseAdminClient();
-      const { data: profile } = await admin
-        .from('user_profiles')
-        .select('credits')
-        .eq('user_id', userId)
-        .maybeSingle();
-      const currentCredits = (profile?.credits as number | undefined) ?? 0;
-      if (planId === 'creators') {
-        await admin
-          .from('user_profiles')
-          .update({
-            plan_type: 'pro',
-            updated_at: new Date().toISOString(),
-          })
-          .eq('user_id', userId);
-      } else {
-        await admin
-          .from('user_profiles')
-          .update({
-            credits: currentCredits + expected.credits,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('user_id', userId);
-      }
-      return NextResponse.json({ ok: true, action: 'completed', credited: true });
+      // لا منح هنا: الرصيد يُمنح فقط عبر /api/pi/complete بالهوية
+      // المزدوجة، أو يدوياً من سيف بعد مراجعة الدفعة.
+      console.warn(
+        'Pi incomplete payment completed without credit grant:',
+        paymentId,
+        'amount:',
+        current.amount,
+        'pi user_uid:',
+        current.user_uid
+      );
+      return NextResponse.json({
+        ok: true,
+        action: 'completed',
+        credited: false,
+        note: 'Payment completed; credit is granted via checkout or manually.',
+      });
     }
 
     // 2ب) بلا معاملة: ألغِ الدفعة العالقة حتى لا تحجب الدخول والدفع.

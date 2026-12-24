@@ -8,6 +8,7 @@ import {
   authenticatePiForPayment,
 } from '@/lib/pi';
 import type { Language } from '@/lib/translations';
+import { supabase } from '@/lib/supabase';
 
 // PI NETWORK (2026-12-06 — نسخة Pi Next): زر «شراء بـ Pi» في نافذة
 // الأسعار — وهو زر الشراء الرئيسي (Buy) في كل بطاقة. يعمل فقط داخل
@@ -20,7 +21,7 @@ import type { Language } from '@/lib/translations';
 export default function PiPayButton({
   plan,
   lang,
-  userId,
+  userId: _userId,
 }: {
   plan: 'student' | 'creators';
   lang: Language;
@@ -57,8 +58,27 @@ export default function PiPayButton({
     // مباشرة — لا تُطلب عند تسجيل الدخول، حتى لا تُفشل المصادقة
     // كاملة بسبب المحفظة. إذا فشلت المصادقة هنا، يُوقف الدفع دون
     // استدعاء createPayment.
+    // (2026-12-24 أمان): المنح يتطلب جلسة LinkMind + هوية Pi معاً.
+    // بلا جلسة لا يبدأ الدفع أصلاً حتى لا يدفع المستخدم بلا رصيد.
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session) {
+      setMessage(
+        tr(
+          'سجّل دخولك أولاً، ثم ادفع بـ Pi حتى يُضاف الرصيد لحسابك.',
+          'Önce giriş yapın, sonra kredinin hesabınıza eklenmesi için Pi ile ödeyin.',
+          'Sign in first, then pay with Pi so the credits reach your account.'
+        )
+      );
+      setBusy(false);
+      return;
+    }
+    const sessionToken = session.access_token;
+    let piAccessToken = '';
     try {
-      await authenticatePiForPayment();
+      const auth = await authenticatePiForPayment();
+      piAccessToken = auth.accessToken;
     } catch (err) {
       // (2026-12-09 — تشخيص خطأ الدفع): مثل زر الدخول، يُعرض سبب
       // الخطأ الحقيقي بدل الرسالة العامة فقط.
@@ -95,8 +115,11 @@ export default function PiPayButton({
         onReadyForServerCompletion: (paymentId: string, txid: string) => {
           fetch('/api/pi/complete', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ paymentId, txid, plan, userId }),
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${sessionToken}`,
+            },
+            body: JSON.stringify({ paymentId, txid, plan, piAccessToken }),
           })
             .then(async (res) => {
               const data = (await res.json().catch(() => ({}))) as {
