@@ -16,8 +16,8 @@ export default function ResetPassword() {
     event.preventDefault();
     setError('');
     setMessage('');
-    if (password.length < 6) {
-      setError('يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.');
+    if (password.length < 8) {
+      setError('يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.');
       return;
     }
 
@@ -59,7 +59,7 @@ export default function ResetPassword() {
           type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          placeholder="كلمة المرور الجديدة (6 أحرف على الأقل)"
+          placeholder="كلمة المرور الجديدة (8 أحرف على الأقل)"
           className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-indigo-500"
         />
         <button

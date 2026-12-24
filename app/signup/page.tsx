@@ -105,30 +105,54 @@ export default function SignupPage() {
     });
   };
 
-  const handleSignUp = async () => {
+  const handleSignUp = async (event?: React.FormEvent) => {
+    event?.preventDefault();
+    if (authBusy) return;
     setAuthError('');
     setAuthMessage('');
-    if (!email || !password) {
+    if (!email.trim() || !password) {
       setAuthError(t.authFieldsRequired);
       return;
     }
+    // New accounts: 8+ characters. Existing shorter passwords still
+    // sign in; this check is signup-only.
+    if (password.length < 8) {
+      setAuthError(t.passwordTooShort);
+      return;
+    }
 
-    // Cloudflare Turnstile: no auth call before the human check passes.
-    if (!(await verifyTurnstile())) return;
-
+    // Busy state first, so a slow human check never looks like a
+    // dead button.
     setAuthBusy(true);
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      // I4: email confirmation must land on the dedicated callback page.
-      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
-    });
+    if (!(await verifyTurnstile())) {
+      setAuthBusy(false);
+      return;
+    }
+    let data, error;
+    try {
+      ({ data, error } = await Promise.race([
+        supabase.auth.signUp({
+          // I4: email confirmation must land on the dedicated callback page.
+          email: email.trim(),
+          password,
+          options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+        }),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('auth-timeout')), 15000)
+        ),
+      ]));
+    } catch {
+      setAuthBusy(false);
+      setAuthError(t.authNetworkError);
+      resetTurnstile();
+      return;
+    }
     setAuthBusy(false);
     if (error) {
       console.error('Sign-up failed:', error.message);
       // Generic on purpose: Supabase distinguishes «already
       // registered», and the login page never reveals that either.
-      setAuthError(t.signupFailed);
+      setAuthError(error.message.toLowerCase().includes('rate limit') || error.message.toLowerCase().includes('too many') ? t.authRateLimited : t.signupFailed);
       // The token was already spent on the server check, so it cannot
       // be reused for the next attempt.
       resetTurnstile();
@@ -238,7 +262,7 @@ export default function SignupPage() {
           )}
 
           {authError && (
-            <div className="mb-4 p-3 rounded-xl bg-fuchsia-500/15 border border-fuchsia-500/40 text-xs text-fuchsia-200 text-center">
+            <div role="alert" className="mb-4 p-3 rounded-xl bg-fuchsia-500/15 border border-fuchsia-500/40 text-xs text-fuchsia-200 text-center">
               {authError}
             </div>
           )}
@@ -249,7 +273,7 @@ export default function SignupPage() {
             </div>
           )}
 
-          <div className="space-y-4">
+          <form className="space-y-4" onSubmit={handleSignUp}>
             <label htmlFor="signup-email" className="sr-only">
               {t.emailPlaceholder}
             </label>
@@ -263,15 +287,16 @@ export default function SignupPage() {
               className="w-full bg-[#090514] border border-purple-500/30 rounded-xl px-4 py-3 text-sm text-white placeholder-purple-300/65 focus:outline-none focus:border-amber-400 transition"
             />
             <label htmlFor="signup-password" className="sr-only">
-              {t.passwordPlaceholder}
+              {t.newPasswordPlaceholder}
             </label>
             <input
               id="signup-password"
               type="password"
               autoComplete="new-password"
+              minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder={t.passwordPlaceholder}
+              placeholder={t.newPasswordPlaceholder}
               className="w-full bg-[#090514] border border-purple-500/30 rounded-xl px-4 py-3 text-sm text-white placeholder-purple-300/65 focus:outline-none focus:border-amber-400 transition"
             />
 
@@ -296,7 +321,7 @@ export default function SignupPage() {
 
             <div className="flex flex-col gap-2.5 pt-2">
               <button
-                onClick={handleSignUp}
+                type="submit"
                 disabled={authBusy}
                 className="w-full bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-yellow-400 text-[#180a2e] font-extrabold py-3 rounded-xl transition cursor-pointer shadow-[0_0_20px_rgba(251,191,36,0.35)] disabled:opacity-60"
               >
@@ -354,7 +379,7 @@ export default function SignupPage() {
                 {t.backToLogin}
               </a>
             </p>
-          </div>
+          </form>
         </div>
       </main>
     </div>
